@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "project": "dayfold-screens",
+  "artifacts": [
+    {
+      "artifactId": "dayfold-navigation",
+      "kind": "project-map",
+      "revision": 1
+    }
+  ],
+  "files": [
+    {
+      "relativePath": "dayfold-navigation.excalidraw.md",
+      "sha256": "f7ad91125836f4d8242dea96ec512bf89d3a43fa109de921fd834b66bbc14445"
+    },
+    {
+      "relativePath": "dayfold-navigation.md",
+      "sha256": "5e978269e51ecc2e419045a7b646c9b1f20213376da5b6586ccf0827c31e03a7"
+    },
+    {
+      "relativePath": "dayfold-navigation.svg",
+      "sha256": "a571950b73a42a76f9ad8dbc8c354dbc3cc75eb74e79a10b9e6ae9d00ef976d3"
+    },
+    {
+      "relativePath": "index.md",
+      "sha256": "6f162201a1881c445a999eb945cbe27d8c3950d54a9a6fd6c8e238e2edd120a3"
+    },
+    {
+      "relativePath": "specs/dayfold-navigation.json",
+      "sha256": "2303736e99b95dad2599d06d22f9516b6ddb9e45b2f885117b57fe3e1befe4b3"
+    }
+  ]
+}

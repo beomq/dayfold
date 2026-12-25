@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f8f9fc" />
+    <meta name="description" content="Dayfold에서 일과 생활 일정을 함께 관리하세요." />
+    <title>Dayfold · 내 캘린더</title>
+    <link rel="icon" type="image/svg+xml" href="./web/brand.svg" />
+    <link rel="stylesheet" href="./web/app.css" />
+    <link rel="stylesheet" href="./web/calendar-views.css" />
+    <link rel="stylesheet" href="./web/event-dialog.css" />
+    <link rel="stylesheet" href="./web/panels.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">본문으로 이동</a>
+    <button id="drawer-shade" aria-label="메뉴 닫기" hidden></button>
+    <aside class="sidebar" id="sidebar" aria-label="캘린더 탐색">
+      <div class="brand">
+        <img src="./web/brand.svg" width="38" height="38" alt="" /><span>Dayfold</span
+        ><button id="close-menu" class="icon-btn" aria-label="메뉴 닫기" data-icon="x"></button>
+      </div>
+      <div class="sidebar-scroll">
+        <nav aria-label="워크스페이스" class="main-nav">
+          <button id="nav-calendar" class="nav-item active">
+            <span data-icon="calendarDays"></span>내 캘린더
+          </button>
+          <button id="nav-list" class="nav-item"><span data-icon="list"></span>일정 목록</button>
+          <button id="nav-connect" class="nav-item">
+            <span data-icon="link"></span>캘린더 연결<span id="connection-dot"></span>
+          </button>
+          <button type="button" id="nav-export" class="nav-item">
+            <span data-icon="external"></span>아이폰으로 내보내기
+          </button>
+        </nav>
+        <div class="side-rule"></div>
+        <section class="mini-section" aria-label="날짜 선택">
+          <div class="mini-top">
+            <strong id="mini-month"></strong>
+            <div>
+              <button
+                id="mini-prev"
+                class="icon-btn"
+                aria-label="미니 달력 이전 달"
+                data-icon="chevronLeft"
+              ></button
+              ><button
+                id="mini-next"
+                class="icon-btn"
+                aria-label="미니 달력 다음 달"
+                data-icon="chevronRight"
+              ></button>
+            </div>
+          </div>
+          <div id="mini-grid" class="mini-grid"></div>
+        </section>
+        <div class="side-rule"></div>
+        <section class="filters">
+          <h2>내 카테고리</h2>
+          <div id="category-filters"></div>
+        </section>
+        <div class="side-rule"></div>
+        <label class="example-setting"
+          ><span data-icon="layers"></span>예시 일정 표시<input id="example-toggle" type="checkbox" /><span
+            class="switch-track"
+          ></span
+        ></label>
+      </div>
+      <div class="profile">
+        <div class="profile-icon" data-icon="folder"></div>
+        <div><strong>개인 워크스페이스</strong><small>이 브라우저에 저장</small></div>
+      </div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <div class="crumb">
+          <button
+            id="menu-button"
+            class="icon-btn"
+            aria-label="탐색 메뉴 열기"
+            aria-controls="sidebar"
+            aria-expanded="false"
+            data-icon="menu"
+          ></button
+          ><span class="crumb-logo" data-icon="layers"></span><span class="crumb-root">워크스페이스</span
+          ><span class="crumb-slash">/</span><strong id="crumb-current">내 캘린더</strong>
+        </div>
+        <button id="search" class="search-trigger" aria-label="일정 검색">
+          <span data-icon="search"></span><span>일정 검색</span><kbd>⌘ K</kbd>
+        </button>
+      </header>
+      <main id="main" tabindex="-1">
+        <div class="page-title">
+          <div>
+            <div class="date-label" id="date-label"></div>
+            <h1>일정 대시보드</h1>
+          </div>
+          <button id="create" class="primary-button"><span data-icon="plus"></span>새 일정</button>
+        </div>
+        <section class="summary" aria-label="일정 요약" id="summary">
+          <button type="button" id="next-event" class="next-card summary-card">
+            <div class="summary-label">
+              <i aria-hidden="true"></i><span id="upcoming-label">다가오는 일정</span
+              ><span id="upcoming-example" class="sample-tag" hidden>예시</span>
+            </div>
+            <div class="upcoming-title"></div>
+            <div class="upcoming-meta"><span data-icon="clock"></span><span id="upcoming-time"></span></div>
+            <div class="paper-art" aria-hidden="true">
+              <div class="paper-sheet back"></div>
+              <div class="paper-sheet mid"></div>
+              <div class="paper-face">
+                <div class="rings"><i></i><i></i></div>
+                <span class="paper-date"></span>
+              </div>
+            </div>
+          </button>
+          <div class="summary-card count-card">
+            <div class="summary-label">
+              <span data-icon="calendarDays"></span><span id="count-label">이번 주 일정</span>
+            </div>
+            <div class="summary-stat"><span id="week-count"></span><small>개</small></div>
+            <span class="card-caption" id="week-caption"></span>
+            <div class="bars" aria-hidden="true"></div>
+          </div>
+          <div class="summary-card duration-card" title="종일 일정 제외 · 겹치는 일정은 각각 합산">
+            <div class="summary-label"><span data-icon="timer"></span>주간 예정 시간</div>
+            <div class="summary-stat" id="duration-value"></div>
+            <div class="duration-strip" aria-hidden="true"></div>
+          </div>
+        </section>
+        <section class="calendar-panel" aria-label="캘린더">
+          <div class="calendar-toolbar">
+            <div class="period-controls">
+              <div class="period-icon" data-icon="calendar"></div>
+              <h2 id="period-title"></h2>
+              <div class="arrows">
+                <button id="prev" class="icon-btn" aria-label="이전 기간" data-icon="chevronLeft"></button
+                ><button id="next" class="icon-btn" aria-label="다음 기간" data-icon="chevronRight"></button>
+              </div>
+              <button id="today">오늘</button>
+            </div>
+            <div class="view-tabs" id="view-tabs" role="group" aria-label="캘린더 보기"></div>
+          </div>
+          <div id="calendar-view"></div>
+        </section>
+        <div class="calendar-foot">
+          <span id="timezone"></span
+          ><button id="google-status" type="button" hidden>Google 일정 다시 불러오기</button
+          ><span id="visible-count"></span>
+        </div>
+      </main>
+    </div>
+    <div id="notice" role="status" aria-live="polite" hidden></div>
+    <script type="module" src="./web/app.js"></script>
+  </body>
+</html>

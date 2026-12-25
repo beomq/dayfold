@@ -1,0 +1,950 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		079057792831946C3A2074CD /* DayRoutine.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5AD157ED7E624E3BCC05FDD /* DayRoutine.swift */; };
+		41A1711AF52241D62E51F345 /* PaymentRecordTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D49FE1FFFCDB722CD779AB6B /* PaymentRecordTests.swift */; };
+		2C8C4F64A2A1C2781213DB80 /* CardMessageParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F9550DA38B129F627DDBD9D /* CardMessageParserTests.swift */; };
+		70DFA7F6A3642DB10E91D34B /* SavedPlacesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9723083AA17D182963A363A1 /* SavedPlacesTests.swift */; };
+		27D4C6A724504450864A2749 /* LessonPassTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB6D991A68EB43E2BB4EED9F /* LessonPassTests.swift */; };
+		0868C89A9896CEE7F35A05AF /* DayRoutineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A732E95E2A2723158F3AD67A /* DayRoutineTests.swift */; };
+		08FF34481F4598672261BF31 /* DayfoldApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11839DFE4D317BA5723B5849 /* DayfoldApp.swift */; };
+		B757D306D25E498F98E2B480 /* ReadingCalendarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79CC7182A1725515F5A037E5 /* ReadingCalendarTests.swift */; };
+		1765BEB2348173EFF241C91E /* ExpenseCalendarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A5EEA6C96DCD97C60CFDD18 /* ExpenseCalendarTests.swift */; };
+		E0642F66E92AA5656C700488 /* ActivityCalendarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0916884B16E599E81CEA017B /* ActivityCalendarTests.swift */; };
+		7CB932177A0BA7631AD053F8 /* WorkoutInsightsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86EB72E598E3225678FCA62D /* WorkoutInsightsTests.swift */; };
+		4239FECBFB4FC3D1AFBBF544 /* WorkoutSyncTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B67514B63878D20E98B2377B /* WorkoutSyncTests.swift */; };
+		152D6EEB652628FFDC03F866 /* DayPlanningTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FDDB625A39AC96B01F5EE0D /* DayPlanningTests.swift */; };
+		1A5EDAE899B7DF0E4AADC631 /* DayPlanning.swift in Sources */ = {isa = PBXBuildFile; fileRef = C597978E52E49324D5E60014 /* DayPlanning.swift */; };
+		241F095267C2DA319BDDE307 /* DeviceCalendars.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC44AEBB2EFD0B017B6D2442 /* DeviceCalendars.swift */; };
+		253BC1464126A20C1604CD88 /* DayfoldWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 443E33B30B54FE049820586A /* DayfoldWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		2B1672802697F63FD20A9D3A /* DayData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 085E089DB37B81F5511CFC19 /* DayData.swift */; };
+		2B3F54D09F537E42620B1DFC /* EventEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = E273FA94079AA4EC514B5398 /* EventEditor.swift */; };
+		3410724B89F680A6BFC2525E /* JournalDaySection.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAD8F5CF052251F42BE59938 /* JournalDaySection.swift */; };
+		A8B454BAA04C0562A371608A /* PaymentRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDE0BABF62C44389CB580F5E /* PaymentRecord.swift */; };
+		1421DDCEE22C1ED0D143232B /* CardMessageParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF9367F82996E67820AFB9C4 /* CardMessageParser.swift */; };
+		30C58BA297F29916D1425289 /* ExpenseFields.swift in Sources */ = {isa = PBXBuildFile; fileRef = 206A7737748199E84BB0BFE6 /* ExpenseFields.swift */; };
+		EA4CA8E409C09B6776A7118E /* PaymentImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B8D4A44F365ADA70DF8832A /* PaymentImport.swift */; };
+		CF4AF7CA7F574F4FFC0D49CA /* SavedPlaces.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9A4311ED549F3491C7081E2 /* SavedPlaces.swift */; };
+		49E212F9BBEB291938A18B37 /* PlacesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5827FF7A3812954BD5F87C61 /* PlacesView.swift */; };
+		344E694959571530E330F7CD /* ExpenseInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D5BCFBC935CE5A945CA2B00 /* ExpenseInbox.swift */; };
+		3600E948A717539868AE4F22 /* RoutineSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0EEB0F5B4AC826E5C5884D /* RoutineSection.swift */; };
+		3B07B8CCDABA68D315C4166C /* CalendarSelectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55646EFF5382D86D18129925 /* CalendarSelectionView.swift */; };
+		44020C07564085E566A1F39D /* DayData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 085E089DB37B81F5511CFC19 /* DayData.swift */; };
+		48AA110EC9EE446D54F36B4D /* QuickRecordDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA939A306DFD8BF500EA5B48 /* QuickRecordDraft.swift */; };
+		4956682E58D7A0FAC165B48A /* korean-holidays.json in Resources */ = {isa = PBXBuildFile; fileRef = 6B751D9F072CC91CB43C0C60 /* korean-holidays.json */; };
+		4CE9D39652A16D89C08E55A5 /* QuickRecordTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16BF5CBC293B0F4FF4C7D188 /* QuickRecordTests.swift */; };
+		4D7FDA81A78B2C022EB44333 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F6F178B545027D7BBACFD0AC /* Assets.xcassets */; };
+		D018020E64DD406EB65F5C70 /* ActivityLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9C9C32F8A3D4D058342E6D3 /* ActivityLibrary.swift */; };
+		6EC16BFB8EFA4DEBB28328F0 /* LessonPass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 096E895427AA4EC0B6C5487E /* LessonPass.swift */; };
+		9D13563DBD57458B96465590 /* LessonPassView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12334637FC784733BDFEEA3E /* LessonPassView.swift */; };
+		995CDDD732A4438FADFC9AED /* LessonPurchaseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8463B44FA5FB4156AAC6273C /* LessonPurchaseView.swift */; };
+		EF57747D4D49427D9B44D51E /* WorkoutArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = B21DC52C3196467D90C24D6D /* WorkoutArchive.swift */; };
+		60EF3D792F98B9ECF6F742D6 /* WorkoutStickerBook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1274CA0228D6C149C3BE91D7 /* WorkoutStickerBook.swift */; };
+		6F72E4C45BE7C4EE2FCBA9A6 /* QuickRecordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D3BC949B6E2CA8FF7C4F8EC /* QuickRecordView.swift */; };
+		762453E4BC8DA0925B123AA7 /* RoutineNotificationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C06E2F403803BFD1752D91E /* RoutineNotificationTests.swift */; };
+		76E0ED714094C06E539C6F4B /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1299CC40D00F9D2C6DE8D05F /* Palette.swift */; };
+		811BD553B5785F3D372781FF /* AdaptiveHomeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FEA4D19004C8640536869E8 /* AdaptiveHomeTests.swift */; };
+		8921DF55FF1AE925FE68E2A2 /* DayfoldSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D8B467CEB5F94539EAC2C7B /* DayfoldSettings.swift */; };
+		8E331A086066F69F60908155 /* WorkoutCheckInTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85268FC31987BAF7A51C5CE0 /* WorkoutCheckInTests.swift */; };
+		9B8DCC669A5DDB4BEBD3EA00 /* DayDataTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B39621B8CD16841A643EABC4 /* DayDataTests.swift */; };
+		9EEE39A90E4B51EB9310C9FC /* RoutineNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = C17656FB4A790FE8D875D7D9 /* RoutineNotifications.swift */; };
+		E42B03D6F2FE3C632F93D102 /* RoleCalendarFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0D5FBD6A7BC6DB5659A6E0 /* RoleCalendarFlowTests.swift */; };
+		9723319B51F34BD3AC7D0CFB /* ActivityLessonFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5070B58B32C74855A777309D /* ActivityLessonFlowTests.swift */; };
+		9F2F7AF79F17E99569A3C9B5 /* JournalFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D36C6030233E7984F181BF1B /* JournalFlowTests.swift */; };
+		A93164AC9F7A0C9379B1FE2F /* AgendaView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3487C6A1F2E7A469D9B417FF /* AgendaView.swift */; };
+		B2F2CC7B795CBCCF6E3C0813 /* RoutineEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABDC865922A66C0CA78AA742 /* RoutineEditor.swift */; };
+		B8D6BCD1AA69286BA5696BFE /* DayfoldWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B1B23DA3B0EC50A2060D9F /* DayfoldWidget.swift */; };
+		BA156C3D2617789CE8081C6D /* JournalEntryEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7F90C291C74EB357042F5F1 /* JournalEntryEditor.swift */; };
+		BBCBA17A9E1F1F4C9CF350BE /* DeviceCalendars.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC44AEBB2EFD0B017B6D2442 /* DeviceCalendars.swift */; };
+		C0398B29FB8AC78FB90EB1A1 /* AgendaFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F8D490788DD2F01FD6F2CB9 /* AgendaFlowTests.swift */; };
+		C28D83AE99687428C967668A /* WorkoutNotificationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BCAEA17D2C03FAB4AEA3084 /* WorkoutNotificationTests.swift */; };
+		C2FFE3C6942FE6FCB9879925 /* WorkoutNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504F57E76210601F3E148DF5 /* WorkoutNotifications.swift */; };
+		5EE4C9D64588BA8BE22DD302 /* PaymentFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C4742F68DEEBDBF52CEE8BD /* PaymentFlowTests.swift */; };
+		5624E414C3167063D6928B06 /* PlacesFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 666AD875E5F7E564E3213976 /* PlacesFlowTests.swift */; };
+		C8B30FD9767B2FEC566E50B5 /* RoutineFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4112132FD4283CB2EB0464A2 /* RoutineFlowTests.swift */; };
+		CDC23976F8CBC99EC19FD918 /* JournalEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7461C6A2A83DDB2A20204F61 /* JournalEntry.swift */; };
+		D3C98399ABDC949B1EF6247E /* DayPlanning.swift in Sources */ = {isa = PBXBuildFile; fileRef = C597978E52E49324D5E60014 /* DayPlanning.swift */; };
+		D7A90FB43D2E9854F681353E /* KoreanCalendarDay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3171FE95141743AEDA8041CD /* KoreanCalendarDay.swift */; };
+		DA9A8A0AA4003079B650AFD4 /* JournalEntryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3E815D3B45B4EED438353C7 /* JournalEntryTests.swift */; };
+		CB925C4976D9ED68B834E8E5 /* ReadingCalendarData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0628E8F99B30C4762FE2F800 /* ReadingCalendarData.swift */; };
+		325627AB972B030D74FE9829 /* ReadingCalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D50A60FB8E65BA4145AE410E /* ReadingCalendarView.swift */; };
+		EC83D276952FDF7A9246DC21 /* RoleMonthGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0AB5BCD41E47D6E81ECAF31 /* RoleMonthGrid.swift */; };
+		D55AFEC927E71E5D30492A1D /* WorkoutCalendarDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47F4340BA2BF61E0B21A0D68 /* WorkoutCalendarDetail.swift */; };
+		3E7FD8AF5F23F5C1AF09C535 /* WorkoutCalendarSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B967A5205DBAD64B9F4D348 /* WorkoutCalendarSync.swift */; };
+		CBCD1FDD9EF5DD3680D31225 /* WorkoutCalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8775632F17F96BE889103328 /* WorkoutCalendarView.swift */; };
+		D62550CA16FF84C9D588129C /* ExpenseCalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9E5E2C44D4927C0D2A1DDD3 /* ExpenseCalendarView.swift */; };
+		4CBFB9E76293886E646217A7 /* ActivityCalendarData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E8C07E850359532A5B77FFE /* ActivityCalendarData.swift */; };
+		0739947D7A8A65A498B696D7 /* ActivityCalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 956F4B4DF7EAFE32FECC4973 /* ActivityCalendarView.swift */; };
+		FFF6E1310BA1631667A700D3 /* WorkoutInsights.swift in Sources */ = {isa = PBXBuildFile; fileRef = 120D077C69FD0BDD0F09B36B /* WorkoutInsights.swift */; };
+		1DE5FC104CBFB23552005CA8 /* WorkoutSyncPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 398BC3A7213CB2CF8A20F1B1 /* WorkoutSyncPlan.swift */; };
+		F5E9AA55AC2883DA8B8C3F46 /* WorkoutImportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F43E62ACD78E854E8753D7F9 /* WorkoutImportView.swift */; };
+		F8B31702D9C9D699FED20FE4 /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1299CC40D00F9D2C6DE8D05F /* Palette.swift */; };
+		FCB789FA5D2A03AFED7DAD79 /* KoreanCalendarDayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91357CFE1939ABFA6CD30519 /* KoreanCalendarDayTests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		6C4CD7B568FCDE144E56F38C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 6E70055EA92DECD78D619B89 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5FB40C86ED5F12D926A635F1;
+			remoteInfo = DayfoldWidget;
+		};
+		AF6854F5E653088E73971ADF /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 6E70055EA92DECD78D619B89 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 72C2BB8385E1814F63EED3B8;
+			remoteInfo = Dayfold;
+		};
+		E381D04FC71D09094001AE06 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 6E70055EA92DECD78D619B89 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 72C2BB8385E1814F63EED3B8;
+			remoteInfo = Dayfold;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		61BA702B07C7D0A1D28C6766 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				253BC1464126A20C1604CD88 /* DayfoldWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		085E089DB37B81F5511CFC19 /* DayData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayData.swift; sourceTree = "<group>"; };
+		0D3BC949B6E2CA8FF7C4F8EC /* QuickRecordView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickRecordView.swift; sourceTree = "<group>"; };
+		11839DFE4D317BA5723B5849 /* DayfoldApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayfoldApp.swift; sourceTree = "<group>"; };
+		A9C9C32F8A3D4D058342E6D3 /* ActivityLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityLibrary.swift; sourceTree = "<group>"; };
+		096E895427AA4EC0B6C5487E /* LessonPass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonPass.swift; sourceTree = "<group>"; };
+		12334637FC784733BDFEEA3E /* LessonPassView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonPassView.swift; sourceTree = "<group>"; };
+		8463B44FA5FB4156AAC6273C /* LessonPurchaseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonPurchaseView.swift; sourceTree = "<group>"; };
+		B21DC52C3196467D90C24D6D /* WorkoutArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutArchive.swift; sourceTree = "<group>"; };
+		1274CA0228D6C149C3BE91D7 /* WorkoutStickerBook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutStickerBook.swift; sourceTree = "<group>"; };
+		1299CC40D00F9D2C6DE8D05F /* Palette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Palette.swift; sourceTree = "<group>"; };
+		16BF5CBC293B0F4FF4C7D188 /* QuickRecordTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickRecordTests.swift; sourceTree = "<group>"; };
+		1F80307F7780363115C1CB23 /* Dayfold.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Dayfold.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		3171FE95141743AEDA8041CD /* KoreanCalendarDay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KoreanCalendarDay.swift; sourceTree = "<group>"; };
+		3487C6A1F2E7A469D9B417FF /* AgendaView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgendaView.swift; sourceTree = "<group>"; };
+		3D8B467CEB5F94539EAC2C7B /* DayfoldSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayfoldSettings.swift; sourceTree = "<group>"; };
+		3FEA4D19004C8640536869E8 /* AdaptiveHomeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveHomeTests.swift; sourceTree = "<group>"; };
+		6C4742F68DEEBDBF52CEE8BD /* PaymentFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaymentFlowTests.swift; sourceTree = "<group>"; };
+		666AD875E5F7E564E3213976 /* PlacesFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlacesFlowTests.swift; sourceTree = "<group>"; };
+		4112132FD4283CB2EB0464A2 /* RoutineFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutineFlowTests.swift; sourceTree = "<group>"; };
+		443E33B30B54FE049820586A /* DayfoldWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DayfoldWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		4BCAEA17D2C03FAB4AEA3084 /* WorkoutNotificationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutNotificationTests.swift; sourceTree = "<group>"; };
+		504F57E76210601F3E148DF5 /* WorkoutNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutNotifications.swift; sourceTree = "<group>"; };
+		523135626FC25D0AEEFFF01E /* Dayfold.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Dayfold.entitlements; sourceTree = "<group>"; };
+		55646EFF5382D86D18129925 /* CalendarSelectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarSelectionView.swift; sourceTree = "<group>"; };
+		5EA8876DE14DBFBE5D2BACED /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		79CC7182A1725515F5A037E5 /* ReadingCalendarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingCalendarTests.swift; sourceTree = "<group>"; };
+		1A5EEA6C96DCD97C60CFDD18 /* ExpenseCalendarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseCalendarTests.swift; sourceTree = "<group>"; };
+		0916884B16E599E81CEA017B /* ActivityCalendarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityCalendarTests.swift; sourceTree = "<group>"; };
+		86EB72E598E3225678FCA62D /* WorkoutInsightsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutInsightsTests.swift; sourceTree = "<group>"; };
+		B67514B63878D20E98B2377B /* WorkoutSyncTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSyncTests.swift; sourceTree = "<group>"; };
+		5FDDB625A39AC96B01F5EE0D /* DayPlanningTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayPlanningTests.swift; sourceTree = "<group>"; };
+		6B751D9F072CC91CB43C0C60 /* korean-holidays.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "korean-holidays.json"; sourceTree = "<group>"; };
+		6C06E2F403803BFD1752D91E /* RoutineNotificationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutineNotificationTests.swift; sourceTree = "<group>"; };
+		6F8D490788DD2F01FD6F2CB9 /* AgendaFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgendaFlowTests.swift; sourceTree = "<group>"; };
+		7461C6A2A83DDB2A20204F61 /* JournalEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalEntry.swift; sourceTree = "<group>"; };
+		825BB72B2C2A4F7678BCA16B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		85268FC31987BAF7A51C5CE0 /* WorkoutCheckInTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutCheckInTests.swift; sourceTree = "<group>"; };
+		8C714A30DFFEDC93C191177B /* DayfoldTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = DayfoldTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		91357CFE1939ABFA6CD30519 /* KoreanCalendarDayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KoreanCalendarDayTests.swift; sourceTree = "<group>"; };
+		D49FE1FFFCDB722CD779AB6B /* PaymentRecordTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaymentRecordTests.swift; sourceTree = "<group>"; };
+		7F9550DA38B129F627DDBD9D /* CardMessageParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardMessageParserTests.swift; sourceTree = "<group>"; };
+		9723083AA17D182963A363A1 /* SavedPlacesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedPlacesTests.swift; sourceTree = "<group>"; };
+		EB6D991A68EB43E2BB4EED9F /* LessonPassTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonPassTests.swift; sourceTree = "<group>"; };
+		A732E95E2A2723158F3AD67A /* DayRoutineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayRoutineTests.swift; sourceTree = "<group>"; };
+		ABDC865922A66C0CA78AA742 /* RoutineEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutineEditor.swift; sourceTree = "<group>"; };
+		AC44AEBB2EFD0B017B6D2442 /* DeviceCalendars.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceCalendars.swift; sourceTree = "<group>"; };
+		ADC17A52E86C2E14E787765C /* DayfoldWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DayfoldWidget.entitlements; sourceTree = "<group>"; };
+		B39621B8CD16841A643EABC4 /* DayDataTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayDataTests.swift; sourceTree = "<group>"; };
+		B3E815D3B45B4EED438353C7 /* JournalEntryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalEntryTests.swift; sourceTree = "<group>"; };
+		BA939A306DFD8BF500EA5B48 /* QuickRecordDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickRecordDraft.swift; sourceTree = "<group>"; };
+		C17656FB4A790FE8D875D7D9 /* RoutineNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutineNotifications.swift; sourceTree = "<group>"; };
+		C597978E52E49324D5E60014 /* DayPlanning.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayPlanning.swift; sourceTree = "<group>"; };
+		C5AD157ED7E624E3BCC05FDD /* DayRoutine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayRoutine.swift; sourceTree = "<group>"; };
+		AA0D5FBD6A7BC6DB5659A6E0 /* RoleCalendarFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoleCalendarFlowTests.swift; sourceTree = "<group>"; };
+		5070B58B32C74855A777309D /* ActivityLessonFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityLessonFlowTests.swift; sourceTree = "<group>"; };
+		D36C6030233E7984F181BF1B /* JournalFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalFlowTests.swift; sourceTree = "<group>"; };
+		D858D997B177D615DA299ADA /* DayfoldUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = DayfoldUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		FDE0BABF62C44389CB580F5E /* PaymentRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaymentRecord.swift; sourceTree = "<group>"; };
+		EF9367F82996E67820AFB9C4 /* CardMessageParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardMessageParser.swift; sourceTree = "<group>"; };
+		206A7737748199E84BB0BFE6 /* ExpenseFields.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseFields.swift; sourceTree = "<group>"; };
+		6B8D4A44F365ADA70DF8832A /* PaymentImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaymentImport.swift; sourceTree = "<group>"; };
+		C9A4311ED549F3491C7081E2 /* SavedPlaces.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedPlaces.swift; sourceTree = "<group>"; };
+		5827FF7A3812954BD5F87C61 /* PlacesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlacesView.swift; sourceTree = "<group>"; };
+		1D5BCFBC935CE5A945CA2B00 /* ExpenseInbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseInbox.swift; sourceTree = "<group>"; };
+		DD0EEB0F5B4AC826E5C5884D /* RoutineSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutineSection.swift; sourceTree = "<group>"; };
+		E273FA94079AA4EC514B5398 /* EventEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventEditor.swift; sourceTree = "<group>"; };
+		E7F90C291C74EB357042F5F1 /* JournalEntryEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalEntryEditor.swift; sourceTree = "<group>"; };
+		EAD8F5CF052251F42BE59938 /* JournalDaySection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalDaySection.swift; sourceTree = "<group>"; };
+		0628E8F99B30C4762FE2F800 /* ReadingCalendarData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingCalendarData.swift; sourceTree = "<group>"; };
+		D50A60FB8E65BA4145AE410E /* ReadingCalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingCalendarView.swift; sourceTree = "<group>"; };
+		A0AB5BCD41E47D6E81ECAF31 /* RoleMonthGrid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoleMonthGrid.swift; sourceTree = "<group>"; };
+		47F4340BA2BF61E0B21A0D68 /* WorkoutCalendarDetail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutCalendarDetail.swift; sourceTree = "<group>"; };
+		1B967A5205DBAD64B9F4D348 /* WorkoutCalendarSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutCalendarSync.swift; sourceTree = "<group>"; };
+		8775632F17F96BE889103328 /* WorkoutCalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutCalendarView.swift; sourceTree = "<group>"; };
+		B9E5E2C44D4927C0D2A1DDD3 /* ExpenseCalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseCalendarView.swift; sourceTree = "<group>"; };
+		4E8C07E850359532A5B77FFE /* ActivityCalendarData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityCalendarData.swift; sourceTree = "<group>"; };
+		956F4B4DF7EAFE32FECC4973 /* ActivityCalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityCalendarView.swift; sourceTree = "<group>"; };
+		120D077C69FD0BDD0F09B36B /* WorkoutInsights.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutInsights.swift; sourceTree = "<group>"; };
+		398BC3A7213CB2CF8A20F1B1 /* WorkoutSyncPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSyncPlan.swift; sourceTree = "<group>"; };
+		F43E62ACD78E854E8753D7F9 /* WorkoutImportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutImportView.swift; sourceTree = "<group>"; };
+		F5B1B23DA3B0EC50A2060D9F /* DayfoldWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayfoldWidget.swift; sourceTree = "<group>"; };
+		F6F178B545027D7BBACFD0AC /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		80C5DA798B06D17F2EB29F41 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				1F80307F7780363115C1CB23 /* Dayfold.app */,
+				8C714A30DFFEDC93C191177B /* DayfoldTests.xctest */,
+				D858D997B177D615DA299ADA /* DayfoldUITests.xctest */,
+				443E33B30B54FE049820586A /* DayfoldWidget.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		90EC804E4201B607DAA3CC1C /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				085E089DB37B81F5511CFC19 /* DayData.swift */,
+				C597978E52E49324D5E60014 /* DayPlanning.swift */,
+				AC44AEBB2EFD0B017B6D2442 /* DeviceCalendars.swift */,
+				1299CC40D00F9D2C6DE8D05F /* Palette.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		B5E1B0F5EC60513415E3A8E7 /* Widget */ = {
+			isa = PBXGroup;
+			children = (
+				ADC17A52E86C2E14E787765C /* DayfoldWidget.entitlements */,
+				F5B1B23DA3B0EC50A2060D9F /* DayfoldWidget.swift */,
+				825BB72B2C2A4F7678BCA16B /* Info.plist */,
+			);
+			path = Widget;
+			sourceTree = "<group>";
+		};
+		CEE407321DE9F6C786730A52 /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				6F8D490788DD2F01FD6F2CB9 /* AgendaFlowTests.swift */,
+				AA0D5FBD6A7BC6DB5659A6E0 /* RoleCalendarFlowTests.swift */,
+				5070B58B32C74855A777309D /* ActivityLessonFlowTests.swift */,
+				D36C6030233E7984F181BF1B /* JournalFlowTests.swift */,
+				6C4742F68DEEBDBF52CEE8BD /* PaymentFlowTests.swift */,
+				666AD875E5F7E564E3213976 /* PlacesFlowTests.swift */,
+				4112132FD4283CB2EB0464A2 /* RoutineFlowTests.swift */,
+			);
+			path = UITests;
+			sourceTree = "<group>";
+		};
+		CFD02A74C2E07F4D34401B36 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				3FEA4D19004C8640536869E8 /* AdaptiveHomeTests.swift */,
+				B39621B8CD16841A643EABC4 /* DayDataTests.swift */,
+				79CC7182A1725515F5A037E5 /* ReadingCalendarTests.swift */,
+				1A5EEA6C96DCD97C60CFDD18 /* ExpenseCalendarTests.swift */,
+				0916884B16E599E81CEA017B /* ActivityCalendarTests.swift */,
+				86EB72E598E3225678FCA62D /* WorkoutInsightsTests.swift */,
+				B67514B63878D20E98B2377B /* WorkoutSyncTests.swift */,
+				5FDDB625A39AC96B01F5EE0D /* DayPlanningTests.swift */,
+				D49FE1FFFCDB722CD779AB6B /* PaymentRecordTests.swift */,
+				7F9550DA38B129F627DDBD9D /* CardMessageParserTests.swift */,
+				9723083AA17D182963A363A1 /* SavedPlacesTests.swift */,
+				EB6D991A68EB43E2BB4EED9F /* LessonPassTests.swift */,
+				A732E95E2A2723158F3AD67A /* DayRoutineTests.swift */,
+				B3E815D3B45B4EED438353C7 /* JournalEntryTests.swift */,
+				91357CFE1939ABFA6CD30519 /* KoreanCalendarDayTests.swift */,
+				16BF5CBC293B0F4FF4C7D188 /* QuickRecordTests.swift */,
+				6C06E2F403803BFD1752D91E /* RoutineNotificationTests.swift */,
+				85268FC31987BAF7A51C5CE0 /* WorkoutCheckInTests.swift */,
+				4BCAEA17D2C03FAB4AEA3084 /* WorkoutNotificationTests.swift */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		D88DA7683E88295B0231ABF2 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				3487C6A1F2E7A469D9B417FF /* AgendaView.swift */,
+				F6F178B545027D7BBACFD0AC /* Assets.xcassets */,
+				55646EFF5382D86D18129925 /* CalendarSelectionView.swift */,
+				523135626FC25D0AEEFFF01E /* Dayfold.entitlements */,
+				11839DFE4D317BA5723B5849 /* DayfoldApp.swift */,
+				3D8B467CEB5F94539EAC2C7B /* DayfoldSettings.swift */,
+				C5AD157ED7E624E3BCC05FDD /* DayRoutine.swift */,
+				E273FA94079AA4EC514B5398 /* EventEditor.swift */,
+				5EA8876DE14DBFBE5D2BACED /* Info.plist */,
+				EAD8F5CF052251F42BE59938 /* JournalDaySection.swift */,
+				7461C6A2A83DDB2A20204F61 /* JournalEntry.swift */,
+				E7F90C291C74EB357042F5F1 /* JournalEntryEditor.swift */,
+				3171FE95141743AEDA8041CD /* KoreanCalendarDay.swift */,
+				BA939A306DFD8BF500EA5B48 /* QuickRecordDraft.swift */,
+				0D3BC949B6E2CA8FF7C4F8EC /* QuickRecordView.swift */,
+				ABDC865922A66C0CA78AA742 /* RoutineEditor.swift */,
+				C17656FB4A790FE8D875D7D9 /* RoutineNotifications.swift */,
+				FDE0BABF62C44389CB580F5E /* PaymentRecord.swift */,
+				EF9367F82996E67820AFB9C4 /* CardMessageParser.swift */,
+				206A7737748199E84BB0BFE6 /* ExpenseFields.swift */,
+				6B8D4A44F365ADA70DF8832A /* PaymentImport.swift */,
+				C9A4311ED549F3491C7081E2 /* SavedPlaces.swift */,
+				5827FF7A3812954BD5F87C61 /* PlacesView.swift */,
+				1D5BCFBC935CE5A945CA2B00 /* ExpenseInbox.swift */,
+				DD0EEB0F5B4AC826E5C5884D /* RoutineSection.swift */,
+				0628E8F99B30C4762FE2F800 /* ReadingCalendarData.swift */,
+				D50A60FB8E65BA4145AE410E /* ReadingCalendarView.swift */,
+				A0AB5BCD41E47D6E81ECAF31 /* RoleMonthGrid.swift */,
+				47F4340BA2BF61E0B21A0D68 /* WorkoutCalendarDetail.swift */,
+				1B967A5205DBAD64B9F4D348 /* WorkoutCalendarSync.swift */,
+				8775632F17F96BE889103328 /* WorkoutCalendarView.swift */,
+				B9E5E2C44D4927C0D2A1DDD3 /* ExpenseCalendarView.swift */,
+				4E8C07E850359532A5B77FFE /* ActivityCalendarData.swift */,
+				956F4B4DF7EAFE32FECC4973 /* ActivityCalendarView.swift */,
+				120D077C69FD0BDD0F09B36B /* WorkoutInsights.swift */,
+				398BC3A7213CB2CF8A20F1B1 /* WorkoutSyncPlan.swift */,
+				F43E62ACD78E854E8753D7F9 /* WorkoutImportView.swift */,
+				504F57E76210601F3E148DF5 /* WorkoutNotifications.swift */,
+				A9C9C32F8A3D4D058342E6D3 /* ActivityLibrary.swift */,
+				096E895427AA4EC0B6C5487E /* LessonPass.swift */,
+				12334637FC784733BDFEEA3E /* LessonPassView.swift */,
+				8463B44FA5FB4156AAC6273C /* LessonPurchaseView.swift */,
+				B21DC52C3196467D90C24D6D /* WorkoutArchive.swift */,
+				1274CA0228D6C149C3BE91D7 /* WorkoutStickerBook.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		F70DEEDF75994843E1AA3C25 /* data */ = {
+			isa = PBXGroup;
+			children = (
+				6B751D9F072CC91CB43C0C60 /* korean-holidays.json */,
+			);
+			name = data;
+			path = ../web/data;
+			sourceTree = "<group>";
+		};
+		FB79F2E92126DBBECBAFADDC = {
+			isa = PBXGroup;
+			children = (
+				D88DA7683E88295B0231ABF2 /* App */,
+				F70DEEDF75994843E1AA3C25 /* data */,
+				90EC804E4201B607DAA3CC1C /* Shared */,
+				CFD02A74C2E07F4D34401B36 /* Tests */,
+				CEE407321DE9F6C786730A52 /* UITests */,
+				B5E1B0F5EC60513415E3A8E7 /* Widget */,
+				80C5DA798B06D17F2EB29F41 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		0EA3DE3AFC701FC85525217F /* DayfoldUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FF9CBAAC59D3BDC6B97BC9F2 /* Build configuration list for PBXNativeTarget "DayfoldUITests" */;
+			buildPhases = (
+				82657DABE833BE00095C84DA /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B162BC2106224ACA84D07E37 /* PBXTargetDependency */,
+			);
+			name = DayfoldUITests;
+			packageProductDependencies = (
+			);
+			productName = DayfoldUITests;
+			productReference = D858D997B177D615DA299ADA /* DayfoldUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		5FB40C86ED5F12D926A635F1 /* DayfoldWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 36D6A55D398013D5CC1232DD /* Build configuration list for PBXNativeTarget "DayfoldWidget" */;
+			buildPhases = (
+				A7AC27667B37DE4A5A30FCC4 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DayfoldWidget;
+			packageProductDependencies = (
+			);
+			productName = DayfoldWidget;
+			productReference = 443E33B30B54FE049820586A /* DayfoldWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		72C2BB8385E1814F63EED3B8 /* Dayfold */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4FE749845276BEA936D0682A /* Build configuration list for PBXNativeTarget "Dayfold" */;
+			buildPhases = (
+				01066387FEF21E7ED05EA3DC /* Sources */,
+				CCA0733F8C3C3332A2C150DE /* Resources */,
+				61BA702B07C7D0A1D28C6766 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				9BB4B32BBB5C7C1A01995A96 /* PBXTargetDependency */,
+			);
+			name = Dayfold;
+			packageProductDependencies = (
+			);
+			productName = Dayfold;
+			productReference = 1F80307F7780363115C1CB23 /* Dayfold.app */;
+			productType = "com.apple.product-type.application";
+		};
+		D9EA99476ADD166FA5141BDC /* DayfoldTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F1DFD8C9120548587A013BBF /* Build configuration list for PBXNativeTarget "DayfoldTests" */;
+			buildPhases = (
+				08B47CF514C35212FA40FB37 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				346072DAF584AE646079527F /* PBXTargetDependency */,
+			);
+			name = DayfoldTests;
+			packageProductDependencies = (
+			);
+			productName = DayfoldTests;
+			productReference = 8C714A30DFFEDC93C191177B /* DayfoldTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		6E70055EA92DECD78D619B89 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					0EA3DE3AFC701FC85525217F = {
+						ProvisioningStyle = Automatic;
+						TestTargetID = 72C2BB8385E1814F63EED3B8;
+					};
+					5FB40C86ED5F12D926A635F1 = {
+						ProvisioningStyle = Automatic;
+					};
+					72C2BB8385E1814F63EED3B8 = {
+						ProvisioningStyle = Automatic;
+					};
+					D9EA99476ADD166FA5141BDC = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 40F527D7C42B391259358971 /* Build configuration list for PBXProject "Dayfold" */;
+			developmentRegion = ko;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				ko,
+			);
+			mainGroup = FB79F2E92126DBBECBAFADDC;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 80C5DA798B06D17F2EB29F41 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				72C2BB8385E1814F63EED3B8 /* Dayfold */,
+				5FB40C86ED5F12D926A635F1 /* DayfoldWidget */,
+				D9EA99476ADD166FA5141BDC /* DayfoldTests */,
+				0EA3DE3AFC701FC85525217F /* DayfoldUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		CCA0733F8C3C3332A2C150DE /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4D7FDA81A78B2C022EB44333 /* Assets.xcassets in Resources */,
+				4956682E58D7A0FAC165B48A /* korean-holidays.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		01066387FEF21E7ED05EA3DC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A93164AC9F7A0C9379B1FE2F /* AgendaView.swift in Sources */,
+				3B07B8CCDABA68D315C4166C /* CalendarSelectionView.swift in Sources */,
+				44020C07564085E566A1F39D /* DayData.swift in Sources */,
+				1A5EDAE899B7DF0E4AADC631 /* DayPlanning.swift in Sources */,
+				079057792831946C3A2074CD /* DayRoutine.swift in Sources */,
+				08FF34481F4598672261BF31 /* DayfoldApp.swift in Sources */,
+				8921DF55FF1AE925FE68E2A2 /* DayfoldSettings.swift in Sources */,
+				BBCBA17A9E1F1F4C9CF350BE /* DeviceCalendars.swift in Sources */,
+				2B3F54D09F537E42620B1DFC /* EventEditor.swift in Sources */,
+				3410724B89F680A6BFC2525E /* JournalDaySection.swift in Sources */,
+				CDC23976F8CBC99EC19FD918 /* JournalEntry.swift in Sources */,
+				BA156C3D2617789CE8081C6D /* JournalEntryEditor.swift in Sources */,
+				D7A90FB43D2E9854F681353E /* KoreanCalendarDay.swift in Sources */,
+				F8B31702D9C9D699FED20FE4 /* Palette.swift in Sources */,
+				48AA110EC9EE446D54F36B4D /* QuickRecordDraft.swift in Sources */,
+				6F72E4C45BE7C4EE2FCBA9A6 /* QuickRecordView.swift in Sources */,
+				B2F2CC7B795CBCCF6E3C0813 /* RoutineEditor.swift in Sources */,
+				9EEE39A90E4B51EB9310C9FC /* RoutineNotifications.swift in Sources */,
+				A8B454BAA04C0562A371608A /* PaymentRecord.swift in Sources */,
+				1421DDCEE22C1ED0D143232B /* CardMessageParser.swift in Sources */,
+				30C58BA297F29916D1425289 /* ExpenseFields.swift in Sources */,
+				EA4CA8E409C09B6776A7118E /* PaymentImport.swift in Sources */,
+				CF4AF7CA7F574F4FFC0D49CA /* SavedPlaces.swift in Sources */,
+				49E212F9BBEB291938A18B37 /* PlacesView.swift in Sources */,
+				344E694959571530E330F7CD /* ExpenseInbox.swift in Sources */,
+				3600E948A717539868AE4F22 /* RoutineSection.swift in Sources */,
+				CB925C4976D9ED68B834E8E5 /* ReadingCalendarData.swift in Sources */,
+				325627AB972B030D74FE9829 /* ReadingCalendarView.swift in Sources */,
+				EC83D276952FDF7A9246DC21 /* RoleMonthGrid.swift in Sources */,
+				D55AFEC927E71E5D30492A1D /* WorkoutCalendarDetail.swift in Sources */,
+				3E7FD8AF5F23F5C1AF09C535 /* WorkoutCalendarSync.swift in Sources */,
+				CBCD1FDD9EF5DD3680D31225 /* WorkoutCalendarView.swift in Sources */,
+				D62550CA16FF84C9D588129C /* ExpenseCalendarView.swift in Sources */,
+				4CBFB9E76293886E646217A7 /* ActivityCalendarData.swift in Sources */,
+				0739947D7A8A65A498B696D7 /* ActivityCalendarView.swift in Sources */,
+				FFF6E1310BA1631667A700D3 /* WorkoutInsights.swift in Sources */,
+				1DE5FC104CBFB23552005CA8 /* WorkoutSyncPlan.swift in Sources */,
+				F5E9AA55AC2883DA8B8C3F46 /* WorkoutImportView.swift in Sources */,
+				C2FFE3C6942FE6FCB9879925 /* WorkoutNotifications.swift in Sources */,
+				D018020E64DD406EB65F5C70 /* ActivityLibrary.swift in Sources */,
+				6EC16BFB8EFA4DEBB28328F0 /* LessonPass.swift in Sources */,
+				9D13563DBD57458B96465590 /* LessonPassView.swift in Sources */,
+				995CDDD732A4438FADFC9AED /* LessonPurchaseView.swift in Sources */,
+				EF57747D4D49427D9B44D51E /* WorkoutArchive.swift in Sources */,
+				60EF3D792F98B9ECF6F742D6 /* WorkoutStickerBook.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		08B47CF514C35212FA40FB37 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				811BD553B5785F3D372781FF /* AdaptiveHomeTests.swift in Sources */,
+				9B8DCC669A5DDB4BEBD3EA00 /* DayDataTests.swift in Sources */,
+				B757D306D25E498F98E2B480 /* ReadingCalendarTests.swift in Sources */,
+				1765BEB2348173EFF241C91E /* ExpenseCalendarTests.swift in Sources */,
+				E0642F66E92AA5656C700488 /* ActivityCalendarTests.swift in Sources */,
+				7CB932177A0BA7631AD053F8 /* WorkoutInsightsTests.swift in Sources */,
+				4239FECBFB4FC3D1AFBBF544 /* WorkoutSyncTests.swift in Sources */,
+				152D6EEB652628FFDC03F866 /* DayPlanningTests.swift in Sources */,
+				41A1711AF52241D62E51F345 /* PaymentRecordTests.swift in Sources */,
+				2C8C4F64A2A1C2781213DB80 /* CardMessageParserTests.swift in Sources */,
+				70DFA7F6A3642DB10E91D34B /* SavedPlacesTests.swift in Sources */,
+				27D4C6A724504450864A2749 /* LessonPassTests.swift in Sources */,
+				0868C89A9896CEE7F35A05AF /* DayRoutineTests.swift in Sources */,
+				DA9A8A0AA4003079B650AFD4 /* JournalEntryTests.swift in Sources */,
+				FCB789FA5D2A03AFED7DAD79 /* KoreanCalendarDayTests.swift in Sources */,
+				4CE9D39652A16D89C08E55A5 /* QuickRecordTests.swift in Sources */,
+				762453E4BC8DA0925B123AA7 /* RoutineNotificationTests.swift in Sources */,
+				8E331A086066F69F60908155 /* WorkoutCheckInTests.swift in Sources */,
+				C28D83AE99687428C967668A /* WorkoutNotificationTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		82657DABE833BE00095C84DA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C0398B29FB8AC78FB90EB1A1 /* AgendaFlowTests.swift in Sources */,
+				E42B03D6F2FE3C632F93D102 /* RoleCalendarFlowTests.swift in Sources */,
+				9723319B51F34BD3AC7D0CFB /* ActivityLessonFlowTests.swift in Sources */,
+				9F2F7AF79F17E99569A3C9B5 /* JournalFlowTests.swift in Sources */,
+				5EE4C9D64588BA8BE22DD302 /* PaymentFlowTests.swift in Sources */,
+				5624E414C3167063D6928B06 /* PlacesFlowTests.swift in Sources */,
+				C8B30FD9767B2FEC566E50B5 /* RoutineFlowTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A7AC27667B37DE4A5A30FCC4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2B1672802697F63FD20A9D3A /* DayData.swift in Sources */,
+				D3C98399ABDC949B1EF6247E /* DayPlanning.swift in Sources */,
+				B8D6BCD1AA69286BA5696BFE /* DayfoldWidget.swift in Sources */,
+				241F095267C2DA319BDDE307 /* DeviceCalendars.swift in Sources */,
+				76E0ED714094C06E539C6F4B /* Palette.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		346072DAF584AE646079527F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 72C2BB8385E1814F63EED3B8 /* Dayfold */;
+			targetProxy = AF6854F5E653088E73971ADF /* PBXContainerItemProxy */;
+		};
+		9BB4B32BBB5C7C1A01995A96 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5FB40C86ED5F12D926A635F1 /* DayfoldWidget */;
+			targetProxy = 6C4CD7B568FCDE144E56F38C /* PBXContainerItemProxy */;
+		};
+		B162BC2106224ACA84D07E37 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 72C2BB8385E1814F63EED3B8 /* Dayfold */;
+			targetProxy = E381D04FC71D09094001AE06 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		01E4990E076E50B1A001668F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/Dayfold.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEVELOPMENT_TEAM = Q4E6NKD9VN;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(DAYFOLD_BUNDLE_ID)";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		4CE3B89CB47826FA75886B30 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(DAYFOLD_BUNDLE_ID).Tests";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Dayfold.app/Dayfold";
+			};
+			name = Debug;
+		};
+		4E5A1FF9AB0E09BB180CE4FE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DAYFOLD_APP_GROUP = "group.$(DAYFOLD_BUNDLE_ID)";
+				DAYFOLD_BUNDLE_ID = com.dayfold.personal;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		9000C42C7155032D3ABD3857 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Widget/DayfoldWidget.entitlements;
+				DEVELOPMENT_TEAM = Q4E6NKD9VN;
+				INFOPLIST_FILE = Widget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(DAYFOLD_BUNDLE_ID).AgendaWidget";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		98F97E23FE926C0BA724B01A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/Dayfold.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEVELOPMENT_TEAM = Q4E6NKD9VN;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(DAYFOLD_BUNDLE_ID)";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A9C50C0A51204C739CAFF1B6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(DAYFOLD_BUNDLE_ID).Tests";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Dayfold.app/Dayfold";
+			};
+			name = Release;
+		};
+		AC6D7ACAEB85E949326D668E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DAYFOLD_APP_GROUP = "group.$(DAYFOLD_BUNDLE_ID)";
+				DAYFOLD_BUNDLE_ID = com.dayfold.personal;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		AC9F86BD1C4CD135E7E3FAE2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(DAYFOLD_BUNDLE_ID).UITests";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Dayfold;
+			};
+			name = Release;
+		};
+		EA7E5601E33DB3600F1E74EF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Widget/DayfoldWidget.entitlements;
+				DEVELOPMENT_TEAM = Q4E6NKD9VN;
+				INFOPLIST_FILE = Widget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(DAYFOLD_BUNDLE_ID).AgendaWidget";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		EEA9E787D7C47D411C604EF2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(DAYFOLD_BUNDLE_ID).UITests";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Dayfold;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		36D6A55D398013D5CC1232DD /* Build configuration list for PBXNativeTarget "DayfoldWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9000C42C7155032D3ABD3857 /* Debug */,
+				EA7E5601E33DB3600F1E74EF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		40F527D7C42B391259358971 /* Build configuration list for PBXProject "Dayfold" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AC6D7ACAEB85E949326D668E /* Debug */,
+				4E5A1FF9AB0E09BB180CE4FE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		4FE749845276BEA936D0682A /* Build configuration list for PBXNativeTarget "Dayfold" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				98F97E23FE926C0BA724B01A /* Debug */,
+				01E4990E076E50B1A001668F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F1DFD8C9120548587A013BBF /* Build configuration list for PBXNativeTarget "DayfoldTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4CE3B89CB47826FA75886B30 /* Debug */,
+				A9C50C0A51204C739CAFF1B6 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		FF9CBAAC59D3BDC6B97BC9F2 /* Build configuration list for PBXNativeTarget "DayfoldUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EEA9E787D7C47D411C604EF2 /* Debug */,
+				AC9F86BD1C4CD135E7E3FAE2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 6E70055EA92DECD78D619B89 /* Project object */;
+}

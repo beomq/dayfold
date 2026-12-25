@@ -1,0 +1,558 @@
+{
+  "schemaVersion": 1,
+  "artifactId": "dayfold-navigation",
+  "kind": "project-map",
+  "revision": 1,
+  "title": "Dayfold 화면 이동",
+  "source": {
+    "root": "/Users/beomseok/Desktop/프로젝트/Flutter_앱/token",
+    "commit": null
+  },
+  "presentation": {
+    "layout": "frames",
+    "direction": "left-to-right",
+    "frames": [
+      {
+        "id": "where",
+        "label": "홈에서 여는 곳",
+        "category": "neutral",
+        "order": 0
+      },
+      {
+        "id": "how",
+        "label": "화면에서 할 수 있는 일",
+        "category": "runtime",
+        "order": 1
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "semanticId": "role-all",
+      "label": "캘린더 선택\n전체 캘린더",
+      "status": "fact",
+      "evidence": [
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 415,
+          "symbol": "private func roleHeader"
+        },
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 25,
+          "symbol": "enum CalendarRole"
+        },
+        {
+          "path": "ios/App/AgendaView.swift",
+          "lineStart": 3,
+          "symbol": "enum AgendaMode"
+        },
+        {
+          "path": "ios/App/AgendaView.swift",
+          "lineStart": 93,
+          "symbol": "struct AgendaView"
+        }
+      ],
+      "visual": {
+        "category": "neutral",
+        "frameId": "where",
+        "shape": "rectangle",
+        "order": 0
+      }
+    },
+    {
+      "semanticId": "all-views",
+      "label": "일간 · 주간 · 월간 · 목록\n일정과 생활 기록",
+      "status": "fact",
+      "evidence": [
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 415,
+          "symbol": "private func roleHeader"
+        },
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 25,
+          "symbol": "enum CalendarRole"
+        },
+        {
+          "path": "ios/App/AgendaView.swift",
+          "lineStart": 3,
+          "symbol": "enum AgendaMode"
+        },
+        {
+          "path": "ios/App/AgendaView.swift",
+          "lineStart": 93,
+          "symbol": "struct AgendaView"
+        }
+      ],
+      "visual": {
+        "category": "runtime",
+        "frameId": "how",
+        "shape": "rectangle",
+        "order": 0
+      }
+    },
+    {
+      "semanticId": "role-workout",
+      "label": "캘린더 선택\n운동 캘린더",
+      "status": "fact",
+      "evidence": [
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 415,
+          "symbol": "private func roleHeader"
+        },
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 25,
+          "symbol": "enum CalendarRole"
+        },
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 515,
+          "symbol": "private func roleCalendar"
+        },
+        {
+          "path": "ios/App/WorkoutCalendarView.swift",
+          "lineStart": 3,
+          "symbol": "struct WorkoutCalendarView"
+        },
+        {
+          "path": "ios/App/WorkoutCalendarDetail.swift",
+          "lineStart": 143,
+          "symbol": "WorkoutWeekReport"
+        }
+      ],
+      "visual": {
+        "category": "neutral",
+        "frameId": "where",
+        "shape": "rectangle",
+        "order": 1
+      }
+    },
+    {
+      "semanticId": "workout-review",
+      "label": "월간 운동 · 주간 결산\n운동 상세 · 건강 가져오기",
+      "status": "fact",
+      "evidence": [
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 415,
+          "symbol": "private func roleHeader"
+        },
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 25,
+          "symbol": "enum CalendarRole"
+        },
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 515,
+          "symbol": "private func roleCalendar"
+        },
+        {
+          "path": "ios/App/WorkoutCalendarView.swift",
+          "lineStart": 3,
+          "symbol": "struct WorkoutCalendarView"
+        },
+        {
+          "path": "ios/App/WorkoutCalendarDetail.swift",
+          "lineStart": 143,
+          "symbol": "WorkoutWeekReport"
+        }
+      ],
+      "visual": {
+        "category": "runtime",
+        "frameId": "how",
+        "shape": "rectangle",
+        "order": 1
+      }
+    },
+    {
+      "semanticId": "role-reading",
+      "label": "캘린더 선택\n독서 캘린더",
+      "status": "fact",
+      "evidence": [
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 415,
+          "symbol": "private func roleHeader"
+        },
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 25,
+          "symbol": "enum CalendarRole"
+        },
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 515,
+          "symbol": "private func roleCalendar"
+        },
+        {
+          "path": "ios/App/ReadingCalendarView.swift",
+          "lineStart": 3,
+          "symbol": "struct ReadingCalendarView"
+        }
+      ],
+      "visual": {
+        "category": "neutral",
+        "frameId": "where",
+        "shape": "rectangle",
+        "order": 2
+      }
+    },
+    {
+      "semanticId": "reading-check",
+      "label": "월간 독서 · 오늘 읽음\n책과 메모 남기기",
+      "status": "fact",
+      "evidence": [
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 415,
+          "symbol": "private func roleHeader"
+        },
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 25,
+          "symbol": "enum CalendarRole"
+        },
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 515,
+          "symbol": "private func roleCalendar"
+        },
+        {
+          "path": "ios/App/ReadingCalendarView.swift",
+          "lineStart": 3,
+          "symbol": "struct ReadingCalendarView"
+        }
+      ],
+      "visual": {
+        "category": "runtime",
+        "frameId": "how",
+        "shape": "rectangle",
+        "order": 2
+      }
+    },
+    {
+      "semanticId": "record-index",
+      "label": "기록 목록",
+      "status": "fact",
+      "evidence": [
+        {
+          "path": "ios/App/JournalDaySection.swift",
+          "lineStart": 162,
+          "symbol": "enum RecordLibrary"
+        },
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 769,
+          "symbol": "private func libraryDetail"
+        }
+      ],
+      "visual": {
+        "category": "neutral",
+        "frameId": "where",
+        "shape": "rectangle",
+        "order": 3
+      }
+    },
+    {
+      "semanticId": "libraries",
+      "label": "운동 · 활동 · 레슨 · 독서\n면접 · 지출 · 메모 · 전체",
+      "status": "fact",
+      "evidence": [
+        {
+          "path": "ios/App/JournalDaySection.swift",
+          "lineStart": 162,
+          "symbol": "enum RecordLibrary"
+        },
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 769,
+          "symbol": "private func libraryDetail"
+        }
+      ],
+      "visual": {
+        "category": "runtime",
+        "frameId": "how",
+        "shape": "rectangle",
+        "order": 3
+      }
+    },
+    {
+      "semanticId": "quick-add",
+      "label": "＋ 일정과 기록",
+      "status": "fact",
+      "evidence": [
+        {
+          "path": "ios/App/AgendaView.swift",
+          "lineStart": 837,
+          "symbol": "struct QuickAddMenu"
+        },
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 697,
+          "symbol": "private func agenda("
+        },
+        {
+          "path": "ios/App/JournalEntry.swift",
+          "lineStart": 3,
+          "symbol": "enum JournalKind"
+        }
+      ],
+      "visual": {
+        "category": "neutral",
+        "frameId": "where",
+        "shape": "rectangle",
+        "order": 4
+      }
+    },
+    {
+      "semanticId": "new-entry",
+      "label": "일정 잡기 · 방금 한 일\n루틴 · 생활 기록\n결제 내역 · 가고 싶은 곳",
+      "status": "fact",
+      "evidence": [
+        {
+          "path": "ios/App/AgendaView.swift",
+          "lineStart": 837,
+          "symbol": "struct QuickAddMenu"
+        },
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 697,
+          "symbol": "private func agenda("
+        },
+        {
+          "path": "ios/App/JournalEntry.swift",
+          "lineStart": 3,
+          "symbol": "enum JournalKind"
+        }
+      ],
+      "visual": {
+        "category": "runtime",
+        "frameId": "how",
+        "shape": "rectangle",
+        "order": 4
+      }
+    },
+    {
+      "semanticId": "home-tools",
+      "label": "검색 · 설정",
+      "status": "fact",
+      "evidence": [
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 559,
+          "symbol": "private var sideActionButtons"
+        },
+        {
+          "path": "ios/App/DayfoldSettings.swift",
+          "lineStart": 5,
+          "symbol": "struct DayfoldSettings"
+        },
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 248,
+          "symbol": "EventSearch(events:"
+        }
+      ],
+      "visual": {
+        "category": "neutral",
+        "frameId": "where",
+        "shape": "rectangle",
+        "order": 5
+      }
+    },
+    {
+      "semanticId": "utilities",
+      "label": "일정·기록 검색\n캘린더 연결 · 위젯\n결제 문자와 단축어",
+      "status": "fact",
+      "evidence": [
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 559,
+          "symbol": "private var sideActionButtons"
+        },
+        {
+          "path": "ios/App/DayfoldSettings.swift",
+          "lineStart": 5,
+          "symbol": "struct DayfoldSettings"
+        },
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 248,
+          "symbol": "EventSearch(events:"
+        }
+      ],
+      "visual": {
+        "category": "runtime",
+        "frameId": "how",
+        "shape": "rectangle",
+        "order": 5
+      }
+    }
+  ],
+  "edges": [
+    {
+      "semanticId": "role-all-route",
+      "label": "보기 전환",
+      "status": "fact",
+      "evidence": [
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 415,
+          "symbol": "private func roleHeader"
+        },
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 25,
+          "symbol": "enum CalendarRole"
+        },
+        {
+          "path": "ios/App/AgendaView.swift",
+          "lineStart": 3,
+          "symbol": "enum AgendaMode"
+        },
+        {
+          "path": "ios/App/AgendaView.swift",
+          "lineStart": 93,
+          "symbol": "struct AgendaView"
+        }
+      ],
+      "from": "role-all",
+      "to": "all-views"
+    },
+    {
+      "semanticId": "role-workout-route",
+      "label": "운동 보기",
+      "status": "fact",
+      "evidence": [
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 415,
+          "symbol": "private func roleHeader"
+        },
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 25,
+          "symbol": "enum CalendarRole"
+        },
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 515,
+          "symbol": "private func roleCalendar"
+        },
+        {
+          "path": "ios/App/WorkoutCalendarView.swift",
+          "lineStart": 3,
+          "symbol": "struct WorkoutCalendarView"
+        },
+        {
+          "path": "ios/App/WorkoutCalendarDetail.swift",
+          "lineStart": 143,
+          "symbol": "WorkoutWeekReport"
+        }
+      ],
+      "from": "role-workout",
+      "to": "workout-review"
+    },
+    {
+      "semanticId": "role-reading-route",
+      "label": "독서 보기",
+      "status": "fact",
+      "evidence": [
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 415,
+          "symbol": "private func roleHeader"
+        },
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 25,
+          "symbol": "enum CalendarRole"
+        },
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 515,
+          "symbol": "private func roleCalendar"
+        },
+        {
+          "path": "ios/App/ReadingCalendarView.swift",
+          "lineStart": 3,
+          "symbol": "struct ReadingCalendarView"
+        }
+      ],
+      "from": "role-reading",
+      "to": "reading-check"
+    },
+    {
+      "semanticId": "record-index-route",
+      "label": "분류 선택",
+      "status": "fact",
+      "evidence": [
+        {
+          "path": "ios/App/JournalDaySection.swift",
+          "lineStart": 162,
+          "symbol": "enum RecordLibrary"
+        },
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 769,
+          "symbol": "private func libraryDetail"
+        }
+      ],
+      "from": "record-index",
+      "to": "libraries"
+    },
+    {
+      "semanticId": "quick-add-route",
+      "label": "메뉴 선택",
+      "status": "fact",
+      "evidence": [
+        {
+          "path": "ios/App/AgendaView.swift",
+          "lineStart": 837,
+          "symbol": "struct QuickAddMenu"
+        },
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 697,
+          "symbol": "private func agenda("
+        },
+        {
+          "path": "ios/App/JournalEntry.swift",
+          "lineStart": 3,
+          "symbol": "enum JournalKind"
+        }
+      ],
+      "from": "quick-add",
+      "to": "new-entry"
+    },
+    {
+      "semanticId": "home-tools-route",
+      "label": "도구 선택",
+      "status": "fact",
+      "evidence": [
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 559,
+          "symbol": "private var sideActionButtons"
+        },
+        {
+          "path": "ios/App/DayfoldSettings.swift",
+          "lineStart": 5,
+          "symbol": "struct DayfoldSettings"
+        },
+        {
+          "path": "ios/App/DayfoldApp.swift",
+          "lineStart": 248,
+          "symbol": "EventSearch(events:"
+        }
+      ],
+      "from": "home-tools",
+      "to": "utilities"
+    }
+  ]
+}
