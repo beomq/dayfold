@@ -147,6 +147,8 @@ struct JournalEntryRow: View {
             if let time { Text(time).monospacedDigit() }
         }
         .font(.caption).foregroundStyle(.secondary)
+        let spokenParts: [String?] = spokenSummary + [amounts.detail, preview, entry.eventTitle, entry.starred ? "별표" : nil]
+        let spokenLabel: String = spokenParts.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
         Button { onOpen(entry) } label: {
             HStack(alignment: .top, spacing: 11) {
                 Image(systemName: entry.kind.journalGlyph)
@@ -199,8 +201,7 @@ struct JournalEntryRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel((spokenSummary + [amounts.detail, preview, entry.eventTitle, entry.starred ? "별표" : nil])
-            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", "))
+        .accessibilityLabel(spokenLabel)
         .accessibilityHint("기록을 열어 수정합니다.")
         .accessibilityIdentifier("journalEntry-" + entry.id.uuidString)
     }
