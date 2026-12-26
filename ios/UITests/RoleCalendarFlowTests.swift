@@ -98,6 +98,14 @@ final class RoleCalendarFlowTests: XCTestCase {
         app.buttons[dismiss].tap()
     }
 
+    func testRecordLibraryAndSearchHaveSeparateTouchTargets() {
+        let library = app.buttons["journalLibrary-all"]
+        let search = app.buttons["openSearch"]
+        XCTAssertTrue(library.waitForExistence(timeout: 5))
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        XCTAssertFalse(library.frame.intersects(search.frame))
+    }
+
     func testPersonalExpenseCanBeSavedWithOnlyAnAmount() {
         choose("expense")
         app.buttons["roleAdd"].tap()

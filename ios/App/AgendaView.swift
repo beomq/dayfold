@@ -252,7 +252,7 @@ struct AgendaView: View {
                 Spacer(minLength: 0)
                 Button(action: onShowLibraries) {
                     if typeSize.isAccessibilitySize {
-                        Image(systemName: "rectangle.stack").frame(width: 44, height: 44)
+                        dateActionIcon("rectangle.stack")
                     } else {
                         Label("기록 목록", systemImage: "rectangle.stack")
                             .font(.footnote.weight(.medium)).frame(minHeight: 44)
@@ -263,7 +263,7 @@ struct AgendaView: View {
                 .accessibilityIdentifier("journalLibrary-all")
                 if showsInlineActions {
                     Button(action: onSearch) {
-                        Image(systemName: "magnifyingglass").frame(width: 44, height: 44)
+                        dateActionIcon("magnifyingglass")
                     }
                     .accessibilityLabel("일정과 기록 검색")
                     .accessibilityIdentifier("openSearch")
@@ -271,7 +271,7 @@ struct AgendaView: View {
                         Button(action: onSettings) { Label("설정", systemImage: "gearshape") }
                             .accessibilityIdentifier("openSettings")
                     } label: {
-                        Image(systemName: "ellipsis").frame(width: 44, height: 44)
+                        dateActionIcon("ellipsis")
                     }
                     .accessibilityLabel("더보기")
                     .accessibilityIdentifier("agendaMore")
@@ -294,6 +294,17 @@ struct AgendaView: View {
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
+    }
+
+    @ViewBuilder private func dateActionIcon(_ symbol: String) -> some View {
+        if typeSize.isAccessibilitySize {
+            Image(systemName: symbol)
+                .font(.system(size: 24))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        } else {
+            Image(systemName: symbol).frame(width: 44, height: 44)
+        }
     }
 
     private var periodHeading: some View {
