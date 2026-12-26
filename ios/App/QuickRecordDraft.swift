@@ -43,6 +43,7 @@ struct QuickRecordDraft: Equatable {
             var workout = original.workout ?? WorkoutRecord()
             workout.actualMinutes = minutes
             original.workout = workout
+            if original.checkIn == .rest { original.checkIn = nil }
             if !newNote.isEmpty {
                 original.notes += original.notes.isEmpty ? newNote : "\n" + newNote
             }

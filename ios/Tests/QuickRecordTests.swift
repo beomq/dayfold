@@ -132,4 +132,26 @@ final class QuickRecordTests: XCTestCase {
         draft.category = .work
         XCTAssertNil(draft.selectedWorkout)
     }
+
+    func testRecordingAfterRestCountsMinutesAndChoosingRestAgainKeepsThem() throws {
+        let now = time(2, 18)
+        var walk = workout("walk", from: time(2, 7), to: time(2, 7, 30))
+        walk.checkIn = .rest
+        var draft = QuickRecordDraft(now: now, category: .exercise, calendar: calendar)
+        draft.selectedWorkout = walk
+        draft.minutesText = "15"
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let recorded = try XCTUnwrap(draft.event)
+        try DayStore.save([recorded], to: url)
+        let events = try DayStore.load(from: url)
+        XCTAssertNil(events.first?.checkIn)
+        XCTAssertEqual(WorkoutInsights(events: events, calendar: calendar, now: now).week(containing: now).minutes, 15)
+
+        XCTAssertTrue(try DayStore.recordCheckIn(.rest, eventID: walk.id, now: now, at: url))
+        let rested = try XCTUnwrap(DayStore.load(from: url).first)
+        XCTAssertEqual(rested.checkIn, .rest)
+        XCTAssertEqual(rested.workout?.actualMinutes, 15)
+    }
 }
