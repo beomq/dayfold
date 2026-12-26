@@ -494,11 +494,17 @@ struct DayfoldHome: View {
     }
 
     private func roleHeader(showsActions: Bool) -> some View {
-        HStack(spacing: 8) {
+        let stacked = calendarRole == .all && typeSize.isAccessibilitySize
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                             : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
             CalendarRoleMenu(selected: calendarRole) { navigate(.selectCalendar($0, nil)) }
                 .layoutPriority(1)
-            Spacer(minLength: 0)
-            if calendarRole == .all {
+            if !stacked { Spacer(minLength: 0) }
+            if stacked {
+                agendaModeMenu
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else if calendarRole == .all {
                 // The views are short words, so they sit side by side as tabs until large text needs the menu.
                 ViewThatFits(in: .horizontal) {
                     agendaModeTabs
