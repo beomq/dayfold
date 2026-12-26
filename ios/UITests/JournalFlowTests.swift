@@ -106,7 +106,7 @@ final class JournalFlowTests: XCTestCase {
     func testExpenseCreatedFromPlusPersistsAndFiltersInArchive() throws {
         let subject = "FareQA" + UUID().uuidString.prefix(8)
         let note = "Return train ticket"
-        try beginJournal("expense")
+        try beginJournal("expense", menuTitle: "지출 기록")
         enter(subject, in: app.textFields["journalSubject"])
         let amount = app.textFields["journalAmount"]
         enter("8724", in: amount)
@@ -170,7 +170,8 @@ final class JournalFlowTests: XCTestCase {
         let id = String(eventRow.identifier.dropFirst("agendaEvent-".count))
         let eventURL = try XCTUnwrap(URL(string: "dayfold://event?id=" + id))
         eventRow.tap()
-        let form = app.collectionViews.containing(.textField, identifier: "eventTitle").firstMatch
+        // Scrolling to Delete can recycle the row containing the title field.
+        let form = app.collectionViews.firstMatch
         let add = app.buttons["eventAddJournal"]
         reveal(add, in: form)
         add.tap()
@@ -210,7 +211,7 @@ final class JournalFlowTests: XCTestCase {
         button.tap()
     }
 
-    private func beginJournal(_ kind: String) throws {
+    private func beginJournal(_ kind: String, menuTitle: String) throws {
         try openToday()
         let add = app.buttons["agenda_add"]
         reveal(add, in: app.scrollViews["agendaPane"])
@@ -218,7 +219,8 @@ final class JournalFlowTests: XCTestCase {
         let records = app.buttons["addJournal"]
         XCTAssertTrue(records.waitForExistence(timeout: 5))
         records.tap()
-        let create = app.buttons["journalQuickAdd-" + kind]
+        // The system submenu can expose the label without the SwiftUI identifier.
+        let create = app.buttons[menuTitle]
         XCTAssertTrue(create.waitForExistence(timeout: 5))
         create.tap()
         XCTAssertTrue(app.buttons["journalSave"].waitForExistence(timeout: 8))
@@ -385,12 +387,12 @@ final class JournalFlowTests: XCTestCase {
         let page = app.textFields["journalPage"]
         let note = app.descendants(matching: .any).matching(identifier: "journalNote").firstMatch
 
-        try beginJournal("reading")
+        try beginJournal("reading", menuTitle: "독서 기록")
         enter(book, in: subject)
         enter("137", in: page)
         saveJournal()
         app.terminate()
-        try beginJournal("reading")
+        try beginJournal("reading", menuTitle: "독서 기록")
         let recentBook = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label == %@",
                                                           "journalSuggestion-", book)).firstMatch
         XCTAssertTrue(recentBook.waitForExistence(timeout: 5))
@@ -430,7 +432,7 @@ final class JournalFlowTests: XCTestCase {
         let company = "CompanyQA" + marker
         let question = "QuestionQA" + marker
         let note = app.descendants(matching: .any).matching(identifier: "journalNote").firstMatch
-        try beginJournal("interview")
+        try beginJournal("interview", menuTitle: "면접 기록")
         enter(company, in: app.textFields["journalSubject"])
         enter(question, in: note)
         saveJournal()
