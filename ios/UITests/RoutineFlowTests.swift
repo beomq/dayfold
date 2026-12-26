@@ -62,7 +62,8 @@ final class RoutineFlowTests: XCTestCase {
             let trailing = control.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5))
             trailing.withOffset(CGVector(dx: -control.frame.height, dy: 0)).tap()
         } else {
-            control.tap()
+            // Tap the exposed track, not the thumb of the off switch.
+            control.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).tap()
         }
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "1"), object: toggle)
         XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 5), .completed,

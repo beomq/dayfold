@@ -34,11 +34,14 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Dayfold
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleLocalizations: [ko]
         DayfoldAppGroup: $(DAYFOLD_APP_GROUP)
         CFBundleURLTypes:
           - CFBundleURLName: $(DAYFOLD_BUNDLE_ID)
             CFBundleURLSchemes: [dayfold]
+        ITSAppUsesNonExemptEncryption: false
         NSCalendarsFullAccessUsageDescription: 선택한 캘린더의 일정을 Dayfold 앱과 위젯에 표시합니다.
         NSHealthShareUsageDescription: 선택한 기간의 운동을 달력에 표시하고 운동 시간, 소모 칼로리, 거리와 평균 심박수를 기록합니다.
         UILaunchScreen: {}
@@ -72,6 +75,8 @@ targets:
       path: Widget/Info.plist
       properties:
         CFBundleDisplayName: Dayfold
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         DayfoldAppGroup: $(DAYFOLD_APP_GROUP)
         NSCalendarsFullAccessUsageDescription: 앱에서 선택한 캘린더 일정을 위젯에 표시합니다.
         NSExtension:

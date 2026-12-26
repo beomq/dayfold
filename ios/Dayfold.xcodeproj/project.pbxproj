@@ -38,6 +38,8 @@
 		44020C07564085E566A1F39D /* DayData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 085E089DB37B81F5511CFC19 /* DayData.swift */; };
 		48AA110EC9EE446D54F36B4D /* QuickRecordDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA939A306DFD8BF500EA5B48 /* QuickRecordDraft.swift */; };
 		4956682E58D7A0FAC165B48A /* korean-holidays.json in Resources */ = {isa = PBXBuildFile; fileRef = 6B751D9F072CC91CB43C0C60 /* korean-holidays.json */; };
+		5D1E7A41C39B4F2E8A6B0C11 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 5D1E7A40C39B4F2E8A6B0C11 /* PrivacyInfo.xcprivacy */; };
+		5D1E7A42C39B4F2E8A6B0C11 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 5D1E7A40C39B4F2E8A6B0C11 /* PrivacyInfo.xcprivacy */; };
 		4CE9D39652A16D89C08E55A5 /* QuickRecordTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16BF5CBC293B0F4FF4C7D188 /* QuickRecordTests.swift */; };
 		4D7FDA81A78B2C022EB44333 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F6F178B545027D7BBACFD0AC /* Assets.xcassets */; };
 		D018020E64DD406EB65F5C70 /* ActivityLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9C9C32F8A3D4D058342E6D3 /* ActivityLibrary.swift */; };
@@ -159,6 +161,7 @@
 		B67514B63878D20E98B2377B /* WorkoutSyncTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSyncTests.swift; sourceTree = "<group>"; };
 		5FDDB625A39AC96B01F5EE0D /* DayPlanningTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayPlanningTests.swift; sourceTree = "<group>"; };
 		6B751D9F072CC91CB43C0C60 /* korean-holidays.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "korean-holidays.json"; sourceTree = "<group>"; };
+		5D1E7A40C39B4F2E8A6B0C11 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		6C06E2F403803BFD1752D91E /* RoutineNotificationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutineNotificationTests.swift; sourceTree = "<group>"; };
 		6F8D490788DD2F01FD6F2CB9 /* AgendaFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgendaFlowTests.swift; sourceTree = "<group>"; };
 		7461C6A2A83DDB2A20204F61 /* JournalEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalEntry.swift; sourceTree = "<group>"; };
@@ -230,6 +233,7 @@
 				C597978E52E49324D5E60014 /* DayPlanning.swift */,
 				AC44AEBB2EFD0B017B6D2442 /* DeviceCalendars.swift */,
 				1299CC40D00F9D2C6DE8D05F /* Palette.swift */,
+				5D1E7A40C39B4F2E8A6B0C11 /* PrivacyInfo.xcprivacy */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -383,6 +387,7 @@
 			buildConfigurationList = 36D6A55D398013D5CC1232DD /* Build configuration list for PBXNativeTarget "DayfoldWidget" */;
 			buildPhases = (
 				A7AC27667B37DE4A5A30FCC4 /* Sources */,
+				5D1E7A43C39B4F2E8A6B0C11 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -486,6 +491,15 @@
 			files = (
 				4D7FDA81A78B2C022EB44333 /* Assets.xcassets in Resources */,
 				4956682E58D7A0FAC165B48A /* korean-holidays.json in Resources */,
+				5D1E7A41C39B4F2E8A6B0C11 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5D1E7A43C39B4F2E8A6B0C11 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5D1E7A42C39B4F2E8A6B0C11 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
