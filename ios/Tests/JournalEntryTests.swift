@@ -191,4 +191,18 @@ final class JournalEntryTests: XCTestCase {
         XCTAssertEqual(JournalEntry.history(in: entries, before: morning), [yesterday])
         XCTAssertEqual(JournalEntry.history(in: entries, before: evening), [morning, yesterday])
     }
+
+    func testInterviewHistoryBreaksTimestampTiesAndExcludesTheRecordBeingMoved() throws {
+        let day = date(6, in: seoul)
+        func interview(_ suffix: Int) throws -> JournalEntry {
+            let id = try XCTUnwrap(UUID(uuidString: "00000000-0000-0000-0000-00000000000\(suffix)"))
+            return JournalEntry(id: id, day: day, kind: .interview, subject: "회사 \(suffix)", createdAt: day)
+        }
+        let first = try interview(1), second = try interview(2), draft = try interview(3), later = try interview(4)
+        var original = draft
+        original.day = date(5, in: seoul)
+
+        let history = JournalEntry.history(in: [first, original, later, second], before: draft)
+        XCTAssertEqual(history, [second, first])
+    }
 }

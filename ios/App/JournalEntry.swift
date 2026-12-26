@@ -98,11 +98,15 @@ struct JournalEntry: Identifiable, Equatable, Codable {
 
     static func history(in entries: [Self], before entry: Self) -> [Self] {
         let cutoff = entry.chronologicalOrder
-        return entries.filter {
-            $0.id != entry.id && $0.kind == entry.kind &&
-                !$0.subject.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-                $0.chronologicalOrder < cutoff
-        }.sorted { $0.chronologicalOrder > $1.chronologicalOrder }
+        // Resolve the civil day and UUID once per candidate, not on every comparison.
+        var matches: [(index: Int, order: (Date, Date, String))] = []
+        for (index, candidate) in entries.enumerated() where candidate.id != entry.id && candidate.kind == entry.kind {
+            guard !candidate.subject.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
+            let order = candidate.chronologicalOrder
+            if order < cutoff { matches.append((index, order)) }
+        }
+        matches.sort { $0.order > $1.order }
+        return matches.map { entries[$0.index] }
     }
 
     static func weeklyMoment(in entries: [Self], on day: Date, calendar: Calendar) -> Self? {
