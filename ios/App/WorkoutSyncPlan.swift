@@ -7,9 +7,9 @@ struct HealthWorkoutSelection: Identifiable {
     let minutes: Int
     let metrics: HealthWorkoutMetrics
 
-    func workoutRecord(goalMinutes: Int? = nil) -> WorkoutRecord {
-        WorkoutRecord(goalMinutes: goalMinutes, actualMinutes: minutes, healthWorkoutID: id.uuidString,
-                      healthMetrics: metrics)
+    func workoutRecord(linkingTo plan: WorkoutRecord? = nil) -> WorkoutRecord {
+        WorkoutRecord(goalMinutes: plan?.goalMinutes, actualMinutes: minutes, healthWorkoutID: id.uuidString,
+                      manualActivityName: plan?.manualActivityName, healthMetrics: metrics)
     }
 }
 
@@ -58,7 +58,7 @@ struct WorkoutSyncPlan {
                 guard candidates(for: sample).contains(where: { $0.id == id }),
                       let index = events.firstIndex(where: { $0.id == id }),
                       events[index].workout?.healthWorkoutID == nil else { throw LinkError.conflict }
-                events[index].workout = sample.workoutRecord(goalMinutes: events[index].workout?.goalMinutes)
+                events[index].workout = sample.workoutRecord(linkingTo: events[index].workout)
                 // A recorded workout supersedes a prior rest check on the selected appointment.
                 if events[index].checkIn == .rest { events[index].checkIn = nil }
             }

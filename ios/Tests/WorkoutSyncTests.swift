@@ -35,4 +35,20 @@ final class WorkoutSyncTests: XCTestCase {
         XCTAssertEqual(rows[0].workout?.actualMinutes, 30)
         XCTAssertThrowsError(try plan.applying([run.id: .link(event.id), other.id: .link(event.id)]))
     }
+
+    func testLinkingKeepsManualActivityWhenOnlyTheCalendarIsRestored() throws {
+        let run = sample()
+        let event = DayEvent(id: "walk", title: "아침 운동", category: .exercise, start: start, end: run.end,
+                             allDay: false, location: "", notes: "", workout: WorkoutRecord(manualActivityName: "걷기"))
+        let plan = WorkoutSyncPlan(samples: [run], originals: [event], calendar: .current)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("calendar.json")
+
+        try DayStore.save(plan.applying([run.id: .link(event.id)]), to: url)
+
+        XCTAssertEqual(try DayStore.load(from: url).first?.workout?.activityName, "달리기")
+        XCTAssertEqual(try DayStore.load(from: url, includingLinkedWorkouts: false), [event])
+    }
 }
