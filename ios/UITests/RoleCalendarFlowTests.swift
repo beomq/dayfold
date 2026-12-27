@@ -98,6 +98,67 @@ final class RoleCalendarFlowTests: XCTestCase {
         app.buttons[dismiss].tap()
     }
 
+    func testEditingActualMinutesAfterRestCountsUntilRestIsChosenAgain() throws {
+        let agenda = app.scrollViews["agendaPane"]
+        _ = selectYesterday()
+        let add = agenda.buttons["agenda_add"]
+        reveal(add, in: agenda)
+        add.tap()
+        app.buttons["planEvent"].tap()
+        let title = app.textFields["eventTitle"]
+        fill(title, text: "Park run", dismiss: "dismissEditorKeyboard")
+        app.buttons["eventCategory"].tap()
+        app.buttons["운동"].tap()
+        app.buttons["saveEvent"].tap()
+        expect(title, NSPredicate(format: "exists == false"))
+
+        let rest = agenda.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND identifier ENDSWITH %@",
+                                                       "workoutCheckIn-", "-rest")).firstMatch
+        reveal(rest, in: agenda)
+        let id = String(rest.identifier.dropFirst("workoutCheckIn-".count).dropLast("-rest".count))
+        let row = agenda.buttons["agendaEvent-" + id]
+        rest.tap()
+        expect(rest, NSPredicate(format: "exists == false"))
+        row.tap()
+        let minutes = app.textFields["workoutActualMinutes"]
+        let form = app.collectionViews.firstMatch
+        reveal(minutes, in: form)
+        fill(minutes, text: "15", dismiss: "dismissEditorKeyboard")
+        XCTAssertEqual(minutes.value as? String, "15")
+        capture("edited-actual")
+        app.buttons["saveEvent"].tap()
+        expect(minutes, NSPredicate(format: "exists == false"))
+
+        choose("workout")
+        let workout = app.scrollViews["roleWorkoutCalendar"]
+        let duration = workout.descendants(matching: .any).matching(identifier: "workoutWeekTime").firstMatch
+        reveal(duration, in: workout, towardTop: true)
+        capture("edited-week")
+        XCTAssertEqual(duration.value as? String, "15분")
+        choose("all")
+        reveal(rest, in: agenda)
+        rest.tap()
+        expect(rest, NSPredicate(format: "exists == false"))
+        app.terminate()
+        app.launch()
+        _ = selectYesterday()
+        choose("workout")
+        let rested = workout.buttons["workoutCalendarRow-" + id]
+        reveal(rested, in: workout)
+        XCTAssertTrue(rested.label.contains("휴식"))
+        XCTAssertTrue(rested.label.contains("15분"))
+        XCTAssertEqual(duration.value as? String, "0분")
+        choose("all")
+        reveal(row, in: agenda)
+        row.tap()
+        reveal(minutes, in: form)
+        XCTAssertEqual(minutes.value as? String, "15")
+        let sticker = app.buttons["editWorkoutCheckIn"]
+        reveal(sticker, in: form)
+        sticker.tap()
+        XCTAssertTrue(app.buttons["editCheckIn-rest"].exists)
+    }
+
     func testRecordLibraryAndSearchHaveSeparateTouchTargets() {
         let library = app.buttons["journalLibrary-all"]
         let search = app.buttons["openSearch"]
