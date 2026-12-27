@@ -77,6 +77,7 @@ struct JournalEntryEditor: View {
     }
 
     private var day: Date { Calendar.autoupdatingCurrent.startOfDay(for: draft.day) }
+    private var savedSubject: String { fields.subject.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var linkedDayQuery: LinkedDayQuery {
         let instant = draft.kind == .expense ? (draft.payment?.paidAt ?? day) : day
         return LinkedDayQuery(day: Calendar.autoupdatingCurrent.startOfDay(for: instant), revision: calendarRevision)
@@ -85,7 +86,7 @@ struct JournalEntryEditor: View {
     private var savedEntry: JournalEntry? {
         var value = draft
         value.day = day
-        value.subject = fields.subject.trimmingCharacters(in: .whitespacesAndNewlines)
+        value.subject = savedSubject
         value.note = fields.note.trimmingCharacters(in: .whitespacesAndNewlines)
         value.detail = [.interview, .expense].contains(value.kind)
             ? fields.detail.trimmingCharacters(in: .whitespacesAndNewlines) : ""
@@ -349,7 +350,8 @@ struct JournalEntryEditor: View {
     }
 
     private var previousReadingPage: Int? {
-        pastEntries.first { $0.subject == fields.subject && $0.page != nil }?.page
+        let book = savedSubject
+        return pastEntries.first { $0.subject == book && $0.page != nil }?.page
     }
 
     @ViewBuilder private var suggestions: some View {
@@ -365,7 +367,7 @@ struct JournalEntryEditor: View {
                     HStack(spacing: 8) {
                         ForEach(recent, id: \.id) { previous in
                             Button {
-                                if draft.kind == .reading && fields.subject != previous.subject { fields.page = "" }
+                                if draft.kind == .reading && savedSubject != previous.subject { fields.page = "" }
                                 fields.subject = previous.subject
                                 if focus == .subject { focus = draft.kind == .reading ? .page : .note }
                             } label: {

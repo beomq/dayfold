@@ -379,6 +379,63 @@ final class JournalFlowTests: XCTestCase {
         add(home)
     }
 
+    func testSelectingTheSameBookKeepsAnEnteredPageDespiteOuterSpaces() throws {
+        app.launchEnvironment["DAYFOLD_UI_TEST_JOURNAL"] = UUID().uuidString
+        app.launchEnvironment["DAYFOLD_UI_TEST_EVENTS"] = UUID().uuidString
+        let title = app.textFields["journalSubject"]
+        let page = app.textFields["journalPage"]
+        try beginJournal("reading", menuTitle: "독서 기록")
+        enter("The Long Way Home", in: title)
+        enter("24", in: page)
+        saveJournal()
+
+        try beginJournal("reading", menuTitle: "독서 기록")
+        enter(" The Long Way Home ", in: title)
+        enter("87", in: page)
+        XCTAssertEqual(title.value as? String, " The Long Way Home ")
+        XCTAssertEqual(page.value as? String, "87")
+        let recent = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label == %@",
+                                                      "journalSuggestion-", "The Long Way Home")).firstMatch
+        XCTAssertTrue(recent.waitForExistence(timeout: 5))
+        recent.tap()
+        XCTAssertEqual(page.value as? String, "87")
+        XCTAssertTrue(app.staticTexts["지난 기록은 24쪽이에요."].exists)
+        saveJournal()
+
+        app.terminate()
+        try openToday()
+        openLibrary("reading")
+        let resumed = journalRow(containing: "87쪽", in: archiveList)
+        XCTAssertTrue(resumed.waitForExistence(timeout: 5))
+        resumed.tap()
+        XCTAssertTrue(page.waitForExistence(timeout: 5))
+        XCTAssertEqual(title.value as? String, "The Long Way Home")
+        XCTAssertEqual(page.value as? String, "87")
+    }
+
+    func testSwitchingToADifferentBookDoesNotCarryThePageOver() throws {
+        app.launchEnvironment["DAYFOLD_UI_TEST_JOURNAL"] = UUID().uuidString
+        app.launchEnvironment["DAYFOLD_UI_TEST_EVENTS"] = UUID().uuidString
+        let title = app.textFields["journalSubject"]
+        let page = app.textFields["journalPage"]
+        try beginJournal("reading", menuTitle: "독서 기록")
+        enter("Harbor Lights", in: title)
+        enter("45", in: page)
+        saveJournal()
+
+        try beginJournal("reading", menuTitle: "독서 기록")
+        enter("Shoreline Walks", in: title)
+        enter("77", in: page)
+        let recent = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label == %@",
+                                                      "journalSuggestion-", "Harbor Lights")).firstMatch
+        XCTAssertTrue(recent.waitForExistence(timeout: 5))
+        XCTAssertEqual(page.value as? String, "77")
+        recent.tap()
+        XCTAssertEqual(title.value as? String, "Harbor Lights")
+        XCTAssertFalse((page.value as? String ?? "").contains(where: \.isNumber))
+        XCTAssertTrue(app.staticTexts["지난 기록은 45쪽이에요."].exists)
+    }
+
     func testRecentBookShowsPreviousPageWithoutSavingItInNewEntry() throws {
         let marker = String(UUID().uuidString.prefix(8))
         let book = "BookQA" + marker
