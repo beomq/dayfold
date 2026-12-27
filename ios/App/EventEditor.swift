@@ -95,8 +95,22 @@ private struct EventDraft: Equatable {
     var healthWorkoutID: String?
     var healthMetrics: HealthWorkoutMetrics?
     var manualActivityName: String?
-    var checkIn: WorkoutCheckIn?
+    private var selectedCheckIn: WorkoutCheckIn?
+    private var minutesAtCheckIn: Int?
     var reminderEnabled: Bool
+
+    // A new manual duration supersedes rest, but undoing the edit or picking rest again keeps it.
+    var checkIn: WorkoutCheckIn? {
+        get {
+            if selectedCheckIn == .rest, healthWorkoutID == nil,
+               let recorded = minutes(actual), recorded != minutesAtCheckIn { return nil }
+            return selectedCheckIn
+        }
+        set {
+            selectedCheckIn = newValue
+            minutesAtCheckIn = minutes(actual)
+        }
+    }
 
     init(event: DayEvent?, start: Date, end: Date?, category: EventCategory) {
         let minute = Calendar.autoupdatingCurrent.dateInterval(of: .minute, for: start)?.start ?? start
@@ -112,7 +126,8 @@ private struct EventDraft: Equatable {
         healthWorkoutID = event?.workout?.healthWorkoutID
         healthMetrics = event?.workout?.healthMetrics
         manualActivityName = event?.workout?.manualActivityName
-        checkIn = event?.checkIn
+        selectedCheckIn = event?.checkIn
+        minutesAtCheckIn = event?.workout?.actualMinutes
         reminderEnabled = event?.checkInReminder == true
     }
 
