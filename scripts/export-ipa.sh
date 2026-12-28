@@ -58,6 +58,7 @@ xcodebuild -exportArchive \
 exported="$(ls "$work"/export/*.ipa)"
 unzip -q "$exported" -d "$work/ipa"
 signed="$work/ipa/Payload/Dayfold.app"
+bash "$root/scripts/check-health-usage.sh" "$signed"
 require_entitlement() {
   codesign -d --entitlements - --xml "$1" 2>/dev/null | grep -qF "$2" || {
     echo "$(basename "$1")에 $2 권한이 없습니다." >&2
