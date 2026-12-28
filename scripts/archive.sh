@@ -21,6 +21,7 @@ xcodebuild archive -quiet \
   "CURRENT_PROJECT_VERSION=$BUILD"
 
 app="$archive/Products/Applications/Dayfold.app"
+bash "$root/scripts/check-health-usage.sh" "$app"
 for info in "$app/Info.plist" "$app/PlugIns/DayfoldWidget.appex/Info.plist"; do
   found="$(plutil -extract CFBundleShortVersionString raw "$info")+$(plutil -extract CFBundleVersion raw "$info")"
   if [ "$found" != "$VERSION+$BUILD" ]; then
