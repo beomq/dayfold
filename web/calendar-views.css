@@ -177,8 +177,8 @@
 .cv-scroll .cv-block.cv-compact { gap: 1px; padding-block: 2px; }
 .cv-scroll .cv-block.cv-brief { justify-content: center; padding-block: 0; }
 .cv-brief .cv-block-time { display: none; }
-.cv-now-line { position: absolute; z-index: 2; right: 0; left: 0; height: 1px; background: #ef646a; pointer-events: none; }
-.cv-now-line::before { position: absolute; top: -3px; left: -1px; width: 7px; height: 7px; border-radius: 100%; background: inherit; content: ''; }
+.cv-now-line { position: absolute; right: 0; left: 0; height: 1px; background: #ef646a; pointer-events: none; }
+.cv-now-line::before { position: absolute; z-index: 2; top: -3px; left: -1px; width: 7px; height: 7px; border-radius: 100%; background: inherit; content: ''; }
 
 .cv-month {
   display: grid;
