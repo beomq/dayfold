@@ -23,7 +23,7 @@ function detailRow(list, label, value) {
   list.append(term, detail);
 }
 
-function showGoogleDetails(dialog, event, finish) {
+function showGoogleDetails(dialog, event) {
   const heading = dialog.querySelector('h2');
   heading.textContent = event.title;
   const source = document.createElement('p');
@@ -51,13 +51,14 @@ function showGoogleDetails(dialog, event, finish) {
   dialog.querySelector('.ed-body').append(details);
   const footer = dialog.querySelector('.ed-footer');
   footer.innerHTML = '<button type="button" class="ed-primary">닫기</button>';
-  footer.querySelector('button').addEventListener('click', () => finish(null));
+  footer.querySelector('button').addEventListener('click', () => dialog.close());
 }
 
-function showEditor(dialog, event, defaultDate, defaultTime, categories, finish) {
+function showEditor(dialog, {event, defaultDate, defaultTime, categories, onCommit}) {
   dialog.querySelector('h2').textContent = event ? '일정 수정' : '새 일정';
   const form = dialog.querySelector('form');
-  dialog.querySelector('.ed-body').innerHTML = `
+  const body = dialog.querySelector('.ed-body');
+  body.innerHTML = `
     <label class="ed-field">일정 이름
       <input name="title" type="text" maxlength="200" required placeholder="어떤 일정인가요?" autocomplete="off">
     </label>
@@ -133,21 +134,58 @@ function showEditor(dialog, event, defaultDate, defaultTime, categories, finish)
   const deleteGroup = footer.querySelector('.ed-delete-group');
   const actions = footer.querySelector('.ed-actions');
   const confirmation = footer.querySelector('.ed-confirm');
+  const cancel = footer.querySelector('.ed-cancel');
+  const save = footer.querySelector('.ed-primary');
+  const remove = footer.querySelector('.ed-delete');
+  const keep = confirmation.querySelector('[data-keep]');
+  const confirm = confirmation.querySelector('[data-remove]');
+  const feedback = dialog.querySelector('.ed-feedback');
   deleteGroup.hidden = !event;
-  footer.querySelector('.ed-cancel').addEventListener('click', () => finish(null));
-  footer.querySelector('.ed-delete').addEventListener('click', () => {
+  cancel.addEventListener('click', () => dialog.close());
+  remove.addEventListener('click', () => {
+    feedback.textContent = '';
     deleteGroup.hidden = true;
     actions.hidden = true;
     confirmation.hidden = false;
-    confirmation.querySelector('[data-keep]').focus();
+    keep.focus();
   });
-  confirmation.querySelector('[data-keep]').addEventListener('click', () => {
+  function cancelDelete() {
     deleteGroup.hidden = false;
     actions.hidden = false;
     confirmation.hidden = true;
-    footer.querySelector('.ed-delete').focus();
+  }
+  keep.addEventListener('click', () => {
+    cancelDelete();
+    remove.focus();
   });
-  confirmation.querySelector('[data-remove]').addEventListener('click', () => finish({action: 'delete', id: event.id}));
+  confirm.addEventListener('click', () => commit({action: 'delete', id: event.id}));
+
+  function setPending(pending) {
+    body.inert = pending;
+    for (const button of [save, remove, keep, confirm]) button.disabled = pending;
+    cancel.textContent = pending ? '닫기' : '취소';
+  }
+
+  async function commit(change) {
+    if (!dialog.open || body.inert) return;
+    const focus = document.activeElement;
+    setPending(true);
+    feedback.textContent = change.action === 'delete'
+      ? '창을 닫아도 삭제는 계속됩니다.'
+      : '창을 닫아도 저장은 계속됩니다.';
+    const failure = await onCommit(change);
+    if (!dialog.open) return;
+    if (!failure) {
+      dialog.close();
+      return;
+    }
+    setPending(false);
+    if (!confirmation.hidden) cancelDelete();
+    feedback.textContent = failure;
+    if (document.activeElement === document.body || document.activeElement === dialog) {
+      (change.action === 'delete' ? cancel : focus).focus();
+    }
+  }
 
   function toggleTime() {
     for (const input of [f.startTime, f.endTime]) {
@@ -202,9 +240,10 @@ function showEditor(dialog, event, defaultDate, defaultTime, categories, finish)
   form.addEventListener('input', () => {
     for (const input of [f.title, f.endDate, f.endTime]) input.setCustomValidity('');
   });
+  const id = event?.id || globalThis.crypto?.randomUUID?.() || 'local-' + Date.now() + '-' + Math.random().toString(36).slice(2);
   form.addEventListener('submit', submit => {
     submit.preventDefault();
-    if (!confirmation.hidden) return;
+    if (body.inert || !confirmation.hidden) return;
     const title = f.title.value.trim();
     if (!title) f.title.setCustomValidity('일정 이름을 입력해 주세요.');
     const start = startValue();
@@ -214,8 +253,7 @@ function showEditor(dialog, event, defaultDate, defaultTime, categories, finish)
       control.setCustomValidity(f.allDay.checked ? '종료 날짜를 시작 날짜 이후로 선택해 주세요.' : '종료 시각을 시작 시각보다 늦게 선택해 주세요.');
     }
     if (!form.reportValidity()) return;
-    const id = event?.id || globalThis.crypto?.randomUUID?.() || 'local-' + Date.now() + '-' + Math.random().toString(36).slice(2);
-    finish({action: 'save', event: {
+    commit({action: 'save', event: {
       id, title, category: form.querySelector('input[name="category"]:checked').value,
       start, end, allDay: f.allDay.checked,
       location: f.location.value.trim(), notes: f.notes.value.trim(), source: 'local'
@@ -224,9 +262,10 @@ function showEditor(dialog, event, defaultDate, defaultTime, categories, finish)
   return f.title;
 }
 
-/** Open one modal editor. The caller applies the resolved change to its store. */
-export async function editEvent({event, defaultDate, defaultTime, categories, isExample = false}) {
+/** Keep the editor open when onCommit returns a problem the user can act on. */
+export function editEvent(options) {
   if (document.querySelector('.event-dialog[open]')) return null;
+  const {event, isExample} = options;
   const dialog = document.createElement('dialog');
   dialog.className = 'event-dialog';
   dialog.setAttribute('aria-labelledby', 'event-dialog-title');
@@ -239,31 +278,20 @@ export async function editEvent({event, defaultDate, defaultTime, categories, is
         </button>
       </div>
       <div class="ed-body"></div>
+      <p class="ed-feedback" role="status" aria-atomic="true"></p>
       <div class="ed-footer"></div>
     </form>`;
-  return new Promise(resolve => {
-    let result = null;
-    function finish(value) {
-      if (!dialog.open) return;
-      result = value;
-      dialog.close();
-    }
-    dialog.addEventListener('close', () => {
-      dialog.remove();
-      resolve(result);
-    }, {once: true});
-    dialog.querySelector('.ed-close').addEventListener('click', () => finish(null));
-    const initialFocus = event?.source === 'google'
-      ? showGoogleDetails(dialog, event, finish)
-      : showEditor(dialog, event, defaultDate, defaultTime, categories, finish);
-    if (isExample) {
-      const sample = document.createElement('p');
-      sample.className = 'ed-source';
-      sample.textContent = '예시 캘린더';
-      dialog.querySelector('h2').before(sample);
-    }
-    if (initialFocus) initialFocus.autofocus = true;
-    document.body.append(dialog);
-    dialog.showModal();
-  });
+  dialog.addEventListener('close', () => dialog.remove(), {once: true});
+  dialog.querySelector('.ed-close').addEventListener('click', () => dialog.close());
+  if (event?.source === 'google') showGoogleDetails(dialog, event);
+  else showEditor(dialog, options).autofocus = true;
+  if (isExample) {
+    const sample = document.createElement('p');
+    sample.className = 'ed-source';
+    sample.textContent = '예시 캘린더';
+    dialog.querySelector('h2').before(sample);
+  }
+  document.body.append(dialog);
+  dialog.showModal();
+  return dialog;
 }

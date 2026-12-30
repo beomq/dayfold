@@ -352,26 +352,27 @@ function shiftPeriod(amount) {
     navigate(first);
   } else navigate(addDays(anchor, amount * (view === 'day' ? 1 : 7)));
 }
-async function openEvent(original, defaultDate = dateKey(anchor), defaultTime) {
+function openEvent(original, defaultDate = dateKey(anchor), defaultTime) {
   const isExample = Boolean(original && examples.some((event) => event.id === original.id));
-  const result = await editEvent({ event: original, defaultDate, defaultTime, categories, isExample });
-  if (!result) return;
-  try {
+  const dialog = editEvent({ event: original, defaultDate, defaultTime, categories, isExample, onCommit });
+
+  async function onCommit(result) {
+    if (result.action === 'save') {
+      const failure = validateEvent(result.event);
+      if (failure) return failure;
+    }
+    const selected = anchor;
     function applyChange() {
       const current = isExample ? readExamples() : loadEvents();
-      if (
-        original &&
-        JSON.stringify(current.find((e) => e.id === original.id)) !== JSON.stringify(original)
-      ) {
-        throw new Error('다른 창에서 이 일정이 바뀌었습니다. 최신 내용을 확인한 뒤 다시 열어 주세요.');
+      const id = result.action === 'delete' ? result.id : result.event.id;
+      const latest = current.find((event) => event.id === id);
+      if (JSON.stringify(latest ?? null) !== JSON.stringify(original ?? null)) {
+        if (isExample) examples = current;
+        else locals = current;
+        return false;
       }
-      let updated;
-      if (result.action === 'delete') updated = current.filter((e) => e.id !== result.id);
-      else {
-        const failure = validateEvent(result.event);
-        if (failure) throw new Error(failure);
-        updated = [...current.filter((e) => e.id !== result.event.id), result.event];
-      }
+      const updated = current.filter((event) => event.id !== id);
+      if (result.action === 'save') updated.push(result.event);
       if (isExample) {
         localStorage.setItem(keys.examples, JSON.stringify(updated));
         examples = updated;
@@ -379,10 +380,25 @@ async function openEvent(original, defaultDate = dateKey(anchor), defaultTime) {
         saveEvents(updated);
         locals = updated;
       }
+      return true;
     }
-    if (navigator.locks) await navigator.locks.request('dayfold.write', applyChange);
-    else applyChange();
-    if (result.action === 'save') {
+    let applied;
+    try {
+      applied = navigator.locks ? await navigator.locks.request('dayfold.write', applyChange) : applyChange();
+    } catch (error) {
+      const failure = error?.name === 'QuotaExceededError'
+        ? '브라우저 저장 공간이 부족합니다. 공간을 확보한 뒤 다시 시도해 주세요.'
+        : '일정 변경을 저장하지 못했습니다. 브라우저의 사이트 데이터 설정을 확인한 뒤 다시 시도해 주세요.';
+      if (!dialog.open && !$('dialog[open]')) notice(failure, 9000);
+      return failure;
+    }
+    // A queued write can outlive its editor. Refresh the data, not the user's selection.
+    if (!applied || !dialog.open) {
+      render();
+      if (!applied) return '다른 창에서 일정이 바뀌었거나 삭제됐습니다. 입력한 내용을 복사한 뒤 최신 일정을 확인해 주세요.';
+      return;
+    }
+    if (anchor === selected && result.action === 'save') {
       if (!filters.has(result.event.category)) {
         filters.add(result.event.category);
         setPreference(keys.filters, JSON.stringify([...filters]));
@@ -399,10 +415,6 @@ async function openEvent(original, defaultDate = dateKey(anchor), defaultTime) {
       (isExample ? '예시 일정' : '일정') +
         (result.action === 'delete' ? '을 삭제했습니다.' : '을 저장했습니다.'),
     );
-  } catch (error) {
-    readLocalState();
-    render();
-    notice('변경을 저장하지 못했습니다. ' + error.message, 9000);
   }
 }
 function openSearch() {
