@@ -79,21 +79,112 @@ function dayHeading(day, context) {
   heading.setAttribute('aria-label', markCalendarDate(heading, day, context.holidays) + ' 보기');
   if (key === context.todayKey) heading.setAttribute('aria-current', 'date');
   heading.append(element('span', 'cv-weekday', WEEKDAYS[day.getDay()]), element('span', 'cv-date', day.getDate()));
+  context.focusTargets.set(key, heading);
   return heading;
 }
 
+function allDayEvents(day, context) {
+  return eventsOnDay(context.events, day).filter(event => event.allDay);
+}
+
+let refreshAllDayList = null;
+
+/** A render replaces the calendar under an open list, so every render hands the list its events and focus targets. */
+function showAllDayEvents(day, context) {
+  let latest = context;
+  let events = [];
+  let choices = [];
+  const dialog = element('dialog', 'dfp-dialog cv-all-day-dialog');
+  const header = element('div', 'dfp-heading');
+  const title = element('h2', 'dfp-title');
+  title.id = 'cv-all-day-title';
+  dialog.setAttribute('aria-labelledby', title.id);
+  const closeLabel = '종일 일정 목록 닫기';
+  const close = button('dfp-close', closeLabel, dismiss);
+  close.title = closeLabel;
+  close.append(glyph('x', 20));
+  header.append(title, close);
+  const list = element('ul', 'cv-all-day-options');
+  dialog.append(header, list);
+
+  function dismiss() {
+    refreshAllDayList = null;
+    dialog.close();
+    // The browser returns focus to the button that opened the list, which a render may have replaced.
+    latest.focusTargets.get(dateKey(day))?.focus({ preventScroll: true });
+  }
+
+  function choiceFor(event) {
+    const category = categoryFor(event, latest);
+    const source = event.source === 'google' ? 'Google 캘린더 · 읽기 전용' : category.label;
+    const detail = [source, event.location].filter(Boolean).join(' · ');
+    const choice = button('cv-all-day-choice', `${event.title} · ${detail}`, () => {
+      dismiss();
+      latest.onEvent(event);
+    });
+    applyCategory(choice, category);
+    choice.append(element('span', 'cv-dot'), element('strong', '', event.title), element('small', '', detail));
+    return choice;
+  }
+
+  function refresh(current) {
+    latest = current;
+    const next = allDayEvents(day, latest);
+    if (!next.length) {
+      dismiss();
+      return;
+    }
+    if (JSON.stringify(next) === JSON.stringify(events)) return;
+    const index = choices.indexOf(document.activeElement);
+    const kept = next.findIndex(event => event.id === events[index]?.id);
+    events = next;
+    choices = events.map(choiceFor);
+    title.textContent = `${MONTH_DAY.format(day)} 종일 일정 ${events.length}개`;
+    list.replaceChildren(...choices.map(choice => {
+      const item = element('li');
+      item.append(choice);
+      return item;
+    }));
+    // Follow the focused event; once it is gone, stay on the choice that took its place.
+    if (index >= 0) choices[kept >= 0 ? kept : Math.min(index, choices.length - 1)].focus();
+  }
+
+  refresh(context);
+  choices[0].autofocus = true;
+  dialog.addEventListener('cancel', dismiss);
+  dialog.addEventListener('close', () => dialog.remove(), { once: true });
+  document.body.append(dialog);
+  dialog.showModal();
+  refreshAllDayList = refresh;
+}
+
 function allDayRow(days, context) {
-  const groups = days.map(day => eventsOnDay(context.events, day).filter(event => event.allDay));
+  const groups = days.map(day => allDayEvents(day, context));
   if (!groups.some(group => group.length)) return null;
   const row = element('div', 'cv-columns cv-all-day');
   row.append(element('span', 'cv-side-label', '종일'));
   days.forEach((day, i) => {
     const cell = element('div', 'cv-all-day-cell');
-    for (const event of groups[i]) {
-      const pill = eventButton('cv-all-day-event', event, day, context);
-      pill.textContent = event.title;
+    const events = groups[i];
+    if (events.length === 1) {
+      const pill = eventButton('cv-all-day-event', events[0], day, context);
+      pill.textContent = events[0].title;
       cell.append(pill);
+    } else if (events.length > 1) {
+      const label = `${FULL_DAY.format(day)} 종일 일정 ${events.length}개 모두 보기`;
+      const more = button('cv-all-day-more', label, () => {
+        more.focus({ preventScroll: true });
+        showAllDayEvents(day, context);
+      });
+      more.setAttribute('aria-haspopup', 'dialog');
+      const total = element('span');
+      total.append(element('span', 'cv-all-day-scope', '전체 '), `${events.length}개`);
+      const count = element('span', 'cv-all-day-count');
+      count.append(total, glyph('chevronRight', 14));
+      more.append(element('span', 'cv-all-day-preview', events[0].title), count);
+      cell.append(more);
     }
+    if (events.length) context.focusTargets.set(dateKey(day), cell.children[0]);
     row.append(cell);
   });
   return row;
@@ -278,15 +369,34 @@ function listView(context) {
   return list;
 }
 
+const renderedAnchors = new WeakMap();
+
 export function renderCalendarView(container, options) {
-  const context = { ...options, todayKey: dateKey(options.today), byId: new Map(options.categories.map(item => [item.id, item])) };
+  const context = {
+    ...options,
+    todayKey: dateKey(options.today),
+    byId: new Map(options.categories.map(item => [item.id, item])),
+    // Where a closing all-day list puts focus: the date's all-day button, or its heading when none is left.
+    focusTargets: new Map(),
+  };
   const old = container.querySelector('.cv-scroll');
-  const previous = old && old.classList.contains('cv-' + options.view) ? [old.scrollTop, old.scrollLeft] : null;
+  const previous = old && old.classList.contains('cv-' + options.view)
+    ? { top: old.scrollTop, left: old.scrollLeft, anchor: renderedAnchors.get(old) }
+    : null;
   const view = options.view === 'month' ? monthView(context) : options.view === 'list' ? listView(context) : timeView(context);
   container.replaceChildren(view);
   if (view.classList.contains('cv-scroll')) {
     const hourHeight = view.querySelector('.cv-time-body').getBoundingClientRect().height / 24;
-    view.scrollTop = previous?.[0] ?? Math.max(0, 8 * hourHeight - 9);
-    view.scrollLeft = previous?.[1] ?? 0;
+    view.scrollTop = previous?.top ?? Math.max(0, 8 * hourHeight - 9);
+    view.scrollLeft = previous?.left ?? 0;
+    renderedAnchors.set(view, options.anchor);
+    // Picking a date passes a new anchor; an events-only refresh reuses it and must not undo a manual scroll.
+    if (options.view === 'week' && previous?.anchor !== options.anchor) {
+      const day = view.querySelectorAll('.cv-day-heading')[options.anchor.getDay()];
+      const start = day.offsetLeft - view.querySelector('.cv-time-axis').offsetWidth;
+      const end = day.offsetLeft + day.offsetWidth - view.clientWidth;
+      if (view.scrollLeft > start || view.scrollLeft < end) view.scrollLeft = (start + end) / 2;
+    }
   }
+  refreshAllDayList?.(context);
 }
