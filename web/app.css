@@ -1086,3 +1086,43 @@ main {
 .drawer-open {
   overflow: hidden;
 }
+.read-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-bottom: 14px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: #fff4e6;
+}
+.read-status p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  white-space: pre-line;
+}
+#reload-data {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #5148d1;
+  border-radius: 9px;
+  background: #fff;
+  color: #4840c7;
+  font-size: 15px;
+  font-weight: 650;
+}
+#reload-data:hover {
+  background: #eeedfc;
+}
+#reload-data:active {
+  background: #dedbfa;
+}
+#reload-data:focus-visible {
+  outline-color: #4840c7;
+}

@@ -51,6 +51,10 @@ let locals = [],
 let filters = new Set(categories.map((c) => c.id));
 let displayExamples = true,
   clientId = '';
+// What the last read of this browser's storage could not make sense of.
+const unread = new Set();
+let localsRead = false,
+  rereadFailed = false;
 let noticeTimer,
   googleRequest = 0,
   fetchedRange = '',
@@ -87,18 +91,71 @@ function readExamples() {
   return events;
 }
 function readLocalState() {
+  unread.clear();
+  rereadFailed = false;
   try {
     locals = loadEvents();
-    const saved = localStorage.getItem(keys.showExamples);
-    displayExamples = saved !== '0';
-    examples = readExamples();
-    const selected = JSON.parse(localStorage.getItem(keys.filters) || 'null');
-    filters = new Set(
-      categories.filter((c) => !Array.isArray(selected) || selected.includes(c.id)).map((c) => c.id),
-    );
-  } catch (error) {
-    notice('브라우저 저장소를 확인해 주세요. ' + error.message, 0);
+    localsRead = true;
+  } catch {
+    // Keep the last good read. Before there is one, the events are unknown, not absent.
+    unread.add('locals');
   }
+  try {
+    displayExamples = localStorage.getItem(keys.showExamples) !== '0';
+    examples = readExamples();
+  } catch {
+    examples = [];
+    unread.add('examples');
+  }
+  let selected = null;
+  try {
+    selected = JSON.parse(localStorage.getItem(keys.filters) || 'null');
+    if (selected && !Array.isArray(selected)) throw new Error('카테고리 설정이 목록이 아닙니다.');
+  } catch {
+    selected = null;
+    unread.add('filters');
+  }
+  filters = new Set(categories.filter((c) => !selected || selected.includes(c.id)).map((c) => c.id));
+}
+function localsUnknown() {
+  return unread.has('locals') && !localsRead;
+}
+function renderReadStatus() {
+  const lines = [];
+  if (localsUnknown()) {
+    const visible = visibleEvents();
+    const onlyExamples = visible.length > 0 && visible.every((event) => examples.includes(event));
+    lines.push(
+      '저장된 개인 일정을 읽지 못했습니다. 저장된 내용은 그대로 두었습니다.' +
+        (onlyExamples ? ' 지금은 예시 일정만 보입니다.' : ''),
+    );
+  } else if (unread.has('locals')) lines.push('저장된 개인 일정을 읽지 못해 마지막으로 읽은 일정을 보여 줍니다.');
+  if (displayExamples && unread.has('examples'))
+    lines.push(
+      unread.has('locals')
+        ? '예시 일정도 읽지 못했습니다.'
+        : '예시 일정을 읽지 못했습니다. 개인 일정은 정상입니다.',
+    );
+  if (unread.has('filters'))
+    lines.push(
+      '카테고리 설정을 읽지 못해 모든 카테고리를 보여 줍니다. ‘내 카테고리’에서 다시 고르면 새로 저장됩니다.',
+    );
+  // Hiding the focused button would drop keyboard focus, whoever repaired the data.
+  if (!lines.length && document.activeElement === $('#reload-data')) $('#main').focus({ preventScroll: true });
+  $('#read-status').hidden = !lines.length;
+  // One notice per line. Non-breaking spaces keep each phrase whole on a phone.
+  const message = ((rereadFailed ? '다시 읽었지만 ' : '') + lines.join('\n')).replace(
+    /(읽지|보여|그대로|다시|새로|내|예시) /g,
+    '$1\u00a0',
+  );
+  const text = $('#read-status-text');
+  // Every render comes through here. Announce a change, not each redraw.
+  if (text.textContent !== message) text.textContent = message;
+}
+function rereadLocalState() {
+  readLocalState();
+  rereadFailed = unread.size > 0;
+  render();
 }
 function allEvents() {
   return [...locals, ...(displayExamples ? examples : []), ...googleEvents];
@@ -191,6 +248,7 @@ function buildFilters() {
       if (input.checked) filters.add(category.id);
       else filters.delete(category.id);
       setPreference(keys.filters, JSON.stringify([...filters]));
+      unread.delete('filters');
       render();
     });
     node.append(label);
@@ -284,6 +342,21 @@ function renderSummary(visible) {
   }
   $('#upcoming-time').textContent = meta;
   $('#next-event').onclick = () => openEvent(upcoming);
+
+  const unknown = localsUnknown();
+  $('.count-card small').hidden = unknown;
+  $('#next-event').disabled = unknown;
+  if (!unknown) return;
+  // Samples or Google events alone cannot answer for the events that were not read.
+  $('#week-count').textContent = duration.textContent = '알 수 없음';
+  $('.bars').replaceChildren();
+  strip.replaceChildren();
+  $('#upcoming-label').textContent = '다가오는 일정';
+  $('#upcoming-example').hidden = true;
+  paperDate.textContent = String(current.getDate()).padStart(2, '0');
+  markCalendarDate(paperDate, current, holidays);
+  $('.upcoming-title').textContent = '개인 일정을 읽지 못했어요';
+  $('#upcoming-time').textContent = '일정을 읽으면 다음 일정을 보여 줘요';
 }
 function render() {
   const visible = visibleEvents(),
@@ -305,6 +378,7 @@ function render() {
   }
   renderMini();
   renderSummary(visible);
+  renderReadStatus();
   const [start, end] = displayRange();
   const last = addDays(end, -1);
   const periodTitle = $('#period-title');
@@ -330,8 +404,12 @@ function render() {
     onCreate: (key, time) => openEvent(null, key, time),
     onDay: (key) => navigate(fromKey(key), 'day'),
   });
-  $('#visible-count').textContent =
-    '일정 ' + inRange(visible, start, end).length + '개' + (displayExamples ? ' · 예시 일정 포함' : '');
+  const shown = inRange(visible, start, end).length;
+  $('#visible-count').textContent = localsUnknown()
+    ? (shown ? '일정 ' + shown + '개 · ' : '') + '개인 일정은 읽지 못함'
+    : '일정 ' + shown + '개' + (displayExamples && !unread.has('examples') ? ' · 예시 일정 포함' : '');
+  const emptyList = $('#calendar-view .cv-empty p');
+  if (emptyList && localsUnknown()) emptyList.textContent = '개인 일정을 읽지 못해 표시할 수 없습니다.';
   $('#timezone').textContent = '시간대 · ' + Intl.DateTimeFormat().resolvedOptions().timeZone;
   const googleStatus = $('#google-status');
   googleStatus.hidden = !googleLoadFailed;
@@ -392,6 +470,8 @@ function openEvent(original, defaultDate = dateKey(anchor), defaultTime) {
       if (!dialog.open && !$('dialog[open]')) notice(failure, 9000);
       return failure;
     }
+    // This write read the latest data, so an earlier read failure may be over.
+    if (unread.size) readLocalState();
     // A queued write can outlive its editor. Refresh the data, not the user's selection.
     if (!applied || !dialog.open) {
       render();
@@ -554,6 +634,7 @@ $('#example-toggle').onchange = (event) => {
 };
 $('#google-status').onclick = () =>
   google.connected ? refreshGoogle(true).catch((error) => notice(error.message)) : openConnections();
+$('#reload-data').onclick = rereadLocalState;
 document.addEventListener('keydown', (e) => {
   if (e.isComposing || document.querySelector('dialog[open]')) return;
   if (e.key === 'Escape') {
