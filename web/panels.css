@@ -88,6 +88,41 @@
 .dfp-secondary { background: #fff; color: #5a526b; border-color: #d9d6e6; }
 .dfp-secondary:hover { background: #f6f5fa; }
 .dfp-submit:disabled { cursor: progress; opacity: .65; }
+#dayfold-export-panel {
+  overflow: hidden;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+#dayfold-export-panel[open] { display: flex; flex-direction: column; }
+#dayfold-export-panel .dfp-heading { flex: none; }
+.dfp-export-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-inline: -.5rem;
+  padding-inline: .5rem;
+}
+#dayfold-export-panel .dfp-close { flex: none; width: 44px; height: 44px; }
+#dayfold-export-panel .dfp-submit { min-height: 48px; font-weight: 680; }
+#dayfold-export-panel button:active { filter: brightness(.9); }
+#dayfold-export-panel p { margin: 0; text-wrap: pretty; }
+.dfp-export-summary, .dfp-export-guide {
+  display: flex; flex-direction: column; gap: .45rem;
+  color: #625d70;
+}
+.dfp-export-summary { font-variant-numeric: tabular-nums; }
+.dfp-export-messages, .dfp-export-spacers { display: grid; }
+.dfp-export-messages > *, .dfp-export-spacers > * { grid-area: 1 / 1; }
+.dfp-export-spacers { visibility: hidden; }
+/* A shorter request message spreads out instead of leaving an empty block above the button. */
+.dfp-export-summary:has(.dfp-export-file) { justify-content: space-between; }
+.dfp-export-summary strong { color: #5249ce; }
+.dfp-export-summary .dfp-export-file { text-wrap: balance; user-select: all; }
+.dfp-export-guide {
+  margin-top: 1.4rem; padding-top: 1.2rem; border-top: 1px solid #e4e3ee;
+  font-size: .95rem;
+}
 @media (max-width: 480px) {
   .dfp-dialog { width: calc(100% - 1.4rem); max-width: calc(100% - 1.4rem); padding: 1.1rem; }
   .dfp-category { max-width: 5.2rem; overflow: hidden; text-overflow: ellipsis; }

@@ -41,3 +41,50 @@ test('현지 분 단위 시각과 종일 일정의 배타적 종료일을 유지
 test('손상된 저장값으로 빈 백업을 만들지 않는다', () => {
   assert.throws(() => exportPersonalCalendar({ getItem: () => '{' }), /읽을 수 없습니다/);
 });
+
+test('메뉴를 열 때는 파일을 만들지 않고 같은 건수의 변경도 다시 확인한 뒤 내보낸다', async t => {
+  // Exercise the app's menu and the panel's button. Chrome checks native downloads and focus.
+  const nodes = [];
+  function element() {
+    const parts = new Map();
+    const node = Object.assign(new EventTarget(), {
+      dataset: {}, style: { setProperty() {} }, classList: { add() {}, toggle() {}, contains: () => false },
+      children: [], lastElementChild: {}, append() {}, replaceChildren() {}, remove() {},
+      setAttribute() {}, removeAttribute() {}, focus() {}, click() { this.dispatchEvent(new Event('click')); },
+      showModal() { this.open = true; }, querySelectorAll: () => [],
+      querySelector(selector) {
+        if (!parts.has(selector)) parts.set(selector, element());
+        return parts.get(selector);
+      },
+    });
+    nodes.push(node);
+    return node;
+  }
+  let current = local;
+  const document = Object.assign(element(), { body: element(), createElement: element, getElementById: () => null });
+  const globals = {
+    document, window: new EventTarget(), matchMedia: () => new EventTarget(),
+    localStorage: { getItem: key => key === 'calendar.events.v1' ? JSON.stringify([current]) : null },
+  };
+  for (const [key, value] of Object.entries(globals)) {
+    const old = Object.getOwnPropertyDescriptor(globalThis, key);
+    Object.defineProperty(globalThis, key, { configurable: true, value });
+    t.after(() => old ? Object.defineProperty(globalThis, key, old) : delete globalThis[key]);
+  }
+  const files = [];
+  t.mock.method(URL, 'createObjectURL', file => { files.push(file); return 'blob:export'; });
+  t.mock.method(globalThis, 'fetch', async () => Response.json({}));
+  t.mock.method(globalThis, 'setInterval', () => {});
+  t.mock.method(globalThis, 'setTimeout', () => {});
+  await import('../web/app.js');
+
+  document.querySelector('#nav-export').onclick();
+  assert.equal(files.length, 0, '범위를 확인하기 전에 파일을 만들면 안 됩니다.');
+  const download = nodes.find(node => node.className === 'dfp-submit');
+  current = { ...local, notes: '다른 창에서 고친 메모' };
+  download.click();
+  assert.equal(files.length, 0);
+  download.click();
+  assert.equal(files.length, 1);
+  assert.deepEqual(JSON.parse(await files[0].text()).events, [current]);
+});
