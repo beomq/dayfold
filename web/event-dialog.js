@@ -117,6 +117,15 @@ function showEditor(dialog, {event, defaultDate, defaultTime, categories, onComm
     options.append(choice);
   }
 
+  const categoryValue = () => form.querySelector('input[name="category"]:checked').value;
+  function draftValues() {
+    return [
+      f.title.value, categoryValue(), f.allDay.checked, f.startDate.value, f.startTime.value,
+      f.endDate.value, f.endTime.value, f.location.value, f.notes.value,
+    ];
+  }
+  const initialValues = draftValues();
+
   const footer = dialog.querySelector('.ed-footer');
   footer.innerHTML = `
     <div class="ed-delete-group" hidden>
@@ -126,10 +135,10 @@ function showEditor(dialog, {event, defaultDate, defaultTime, categories, onComm
       <button type="button" class="ed-secondary ed-cancel">취소</button>
       <button type="submit" class="ed-primary">저장</button>
     </div>
-    <div class="ed-confirm" hidden>
-      <strong>이 일정을 삭제할까요?</strong>
-      <div><button type="button" class="ed-secondary" data-keep>삭제 취소</button>
-      <button type="button" class="ed-danger" data-remove>일정 삭제</button></div>
+    <div class="ed-confirm" role="group" aria-labelledby="ed-question" hidden>
+      <strong id="ed-question"></strong>
+      <div><button type="button" class="ed-secondary" data-keep></button>
+      <button type="button" class="ed-danger" data-remove></button></div>
     </div>`;
   const deleteGroup = footer.querySelector('.ed-delete-group');
   const actions = footer.querySelector('.ed-actions');
@@ -141,24 +150,63 @@ function showEditor(dialog, {event, defaultDate, defaultTime, categories, onComm
   const confirm = confirmation.querySelector('[data-remove]');
   const feedback = dialog.querySelector('.ed-feedback');
   deleteGroup.hidden = !event;
-  cancel.addEventListener('click', () => dialog.close());
+  let confirming = null;
+  let lastField = f.title;
+  // Moving through the form during a confirmation must not change where editing resumes.
+  body.addEventListener('focusin', e => { if (!confirming) lastField = e.target; });
+
+  function setConfirmation(action) {
+    confirming = action;
+    deleteGroup.hidden = !event || Boolean(action);
+    actions.hidden = Boolean(action);
+    confirmation.hidden = !action;
+    const discard = action === 'discard';
+    confirmation.classList.toggle('ed-confirm-discard', discard);
+    feedback.hidden = discard;
+    if (!action) return;
+    confirmation.querySelector('strong').textContent = discard ? '저장하지 않은 변경을 버릴까요?' : '이 일정을 삭제할까요?';
+    keep.textContent = discard ? '계속 작성' : '삭제 취소';
+    confirm.textContent = discard ? '변경 버리기' : '일정 삭제';
+    keep.focus();
+  }
+
+  function resumeEditing() {
+    const target = confirming === 'delete' ? remove : lastField;
+    setConfirmation(null);
+    (target.disabled ? f.title : target).focus();
+  }
+
+  function requestClose(e) {
+    e.preventDefault();
+    if (body.inert) {
+      dialog.close();
+    } else if (confirming && e.type !== 'click') {
+      resumeEditing();
+    } else if (draftValues().some((value, index) => value !== initialValues[index])) {
+      setConfirmation('discard');
+    } else {
+      dialog.close();
+    }
+  }
+
+  dialog.addEventListener('cancel', requestClose);
+  dialog.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || e.isComposing || e.defaultPrevented || body.inert) return;
+    // A later native dialog cancel may not be cancelable. Handle Escape before it fires.
+    if (e.repeat) e.preventDefault();
+    else requestClose(e);
+  });
+  dialog.querySelector('.ed-close').addEventListener('click', requestClose);
+  cancel.addEventListener('click', requestClose);
   remove.addEventListener('click', () => {
     feedback.textContent = '';
-    deleteGroup.hidden = true;
-    actions.hidden = true;
-    confirmation.hidden = false;
-    keep.focus();
+    setConfirmation('delete');
   });
-  function cancelDelete() {
-    deleteGroup.hidden = false;
-    actions.hidden = false;
-    confirmation.hidden = true;
-  }
-  keep.addEventListener('click', () => {
-    cancelDelete();
-    remove.focus();
+  keep.addEventListener('click', resumeEditing);
+  confirm.addEventListener('click', () => {
+    if (confirming === 'discard') dialog.close();
+    else if (confirming === 'delete') commit({action: 'delete', id: event.id});
   });
-  confirm.addEventListener('click', () => commit({action: 'delete', id: event.id}));
 
   function setPending(pending) {
     body.inert = pending;
@@ -180,7 +228,7 @@ function showEditor(dialog, {event, defaultDate, defaultTime, categories, onComm
       return;
     }
     setPending(false);
-    if (!confirmation.hidden) cancelDelete();
+    if (confirming) setConfirmation(null);
     feedback.textContent = failure;
     if (document.activeElement === document.body || document.activeElement === dialog) {
       (change.action === 'delete' ? cancel : focus).focus();
@@ -237,7 +285,8 @@ function showEditor(dialog, {event, defaultDate, defaultTime, categories, onComm
   }
   f.startDate.addEventListener('change', moveEndWithStart);
   f.startTime.addEventListener('change', moveEndWithStart);
-  form.addEventListener('input', () => {
+  form.addEventListener('input', e => {
+    lastField = e.target;
     for (const input of [f.title, f.endDate, f.endTime]) input.setCustomValidity('');
   });
   const id = event?.id || globalThis.crypto?.randomUUID?.() || 'local-' + Date.now() + '-' + Math.random().toString(36).slice(2);
@@ -254,7 +303,7 @@ function showEditor(dialog, {event, defaultDate, defaultTime, categories, onComm
     }
     if (!form.reportValidity()) return;
     commit({action: 'save', event: {
-      id, title, category: form.querySelector('input[name="category"]:checked').value,
+      id, title, category: categoryValue(),
       start, end, allDay: f.allDay.checked,
       location: f.location.value.trim(), notes: f.notes.value.trim(), source: 'local'
     }});
@@ -282,9 +331,10 @@ export function editEvent(options) {
       <div class="ed-footer"></div>
     </form>`;
   dialog.addEventListener('close', () => dialog.remove(), {once: true});
-  dialog.querySelector('.ed-close').addEventListener('click', () => dialog.close());
-  if (event?.source === 'google') showGoogleDetails(dialog, event);
-  else showEditor(dialog, options).autofocus = true;
+  if (event?.source === 'google') {
+    dialog.querySelector('.ed-close').addEventListener('click', () => dialog.close());
+    showGoogleDetails(dialog, event);
+  } else showEditor(dialog, options).autofocus = true;
   if (isExample) {
     const sample = document.createElement('p');
     sample.className = 'ed-source';

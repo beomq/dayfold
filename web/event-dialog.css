@@ -74,14 +74,42 @@
 .ed-delete-group { margin-right: auto; }
 .ed-footer button { padding: 8px 16px; min-height: 39px; border-radius: 8px; font-size: 13px; font-weight: 650; }
 .ed-footer button:disabled { cursor: default; background: #f5f5f9; color: var(--ed-muted); border-color: var(--ed-line); }
-.ed-primary { background: var(--ed-accent); border: 1px solid var(--ed-accent); color: white; }
-.ed-primary:hover { background: #4540ce; }
+.ed-primary, .ed-confirm-discard [data-keep] { background: var(--ed-accent); border: 1px solid var(--ed-accent); color: white; }
+.ed-primary:hover, .ed-confirm-discard [data-keep]:hover { background: #4540ce; }
 .ed-secondary { background: white; border: 1px solid var(--ed-line); color: var(--ed-text); }
 .ed-secondary:hover { background: #f6f6fa; }
 .ed-footer .ed-delete { background: transparent; color: #b33443; border: 0; padding-left: 4px; }
 .ed-confirm { width: 100%; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 .ed-confirm strong { font-size: 13px; color: #9f2f40; }
 .ed-danger { border: 1px solid #b33443; background: #b33443; color: white; }
+/* Keep the editor still when the 39px actions give way to 44px controls. */
+.ed-footer:has(.ed-confirm-discard) { padding-block: 12px 15px; }
+/* A rejected save may have a multiline status. Hide it without collapsing its space. */
+.event-dialog .ed-feedback[hidden]:not(:empty):has(+ .ed-footer .ed-confirm-discard) {
+  display: block !important;
+  visibility: hidden;
+}
+.ed-confirm-discard strong { flex: 1 1 7em; color: var(--ed-text); text-wrap: balance; }
+.ed-confirm-discard > div { min-width: 0; flex-wrap: wrap; margin-left: auto; }
+.ed-confirm-discard strong, .ed-confirm-discard button {
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.ed-confirm-discard button { min-height: 44px; }
+/* Keep discard inside the former save column. A second cancel click resumes editing. */
+.ed-confirm-discard [data-remove] {
+  width: 56px;
+  padding: 2px 3px;
+  line-height: 1.25;
+  background: white;
+  border-color: currentColor;
+  color: #b33443;
+}
+.ed-confirm-discard [data-remove]:hover { background: #fff0f1; }
+.ed-confirm-discard button:active { box-shadow: inset 0 0 0 2px currentColor; }
 .ed-source { margin: 0 0 6px; font-size: 12px; color: var(--ed-muted); }
 .ed-details { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: baseline; gap: 13px 16px; margin: 0; font-size: 14px; line-height: 1.6; }
 .ed-details dt { color: var(--ed-muted); font-weight: 600; font-size: 12px; }
@@ -92,6 +120,8 @@
   .ed-body { padding: 2px 16px 16px; gap: 16px; }
   .ed-feedback { padding-inline: 16px; }
   .ed-footer { padding: 11px 16px max(12px, env(safe-area-inset-bottom)); }
+  .ed-footer:has(.ed-confirm-discard) { padding-block: 6px max(12px, env(safe-area-inset-bottom)); }
+  .ed-confirm-discard [data-keep] { padding-inline: 8px; }
   .event-dialog input:not([type=checkbox]):not([type=radio]), .event-dialog textarea { font-size: 16px; }
   .ed-range-row { grid-template-columns: 24px minmax(0, 1.3fr) minmax(0, 1fr); gap: 5px; }
   .ed-range-row input[type] { padding: 7px 4px !important; }
