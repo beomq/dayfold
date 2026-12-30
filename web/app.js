@@ -52,6 +52,7 @@ let filters = new Set(categories.map((c) => c.id));
 let displayExamples = true,
   clientId = '';
 let noticeTimer,
+  noticeDialog,
   googleRequest = 0,
   fetchedRange = '',
   lastClockMinute = '';
@@ -66,10 +67,18 @@ function notice(message, duration = 4500) {
   node.hidden = false;
   node.textContent = message;
   clearTimeout(noticeTimer);
-  if (duration)
-    noticeTimer = setTimeout(() => {
-      node.hidden = true;
-    }, duration);
+  document.removeEventListener('focusin', clearOldResult);
+  if (!duration) return;
+  noticeDialog = $('dialog[open]');
+  noticeTimer = setTimeout(() => {
+    node.hidden = true;
+  }, duration);
+  document.addEventListener('focusin', clearOldResult);
+}
+// Focus moves into a dialog as it opens. That ends a result shown before it, not one shown inside it.
+function clearOldResult({ target }) {
+  const dialog = target.closest('dialog');
+  if (dialog && dialog !== noticeDialog) $('#notice').hidden = true;
 }
 function setPreference(key, value) {
   try {
@@ -480,19 +489,29 @@ function openConnections() {
   });
 }
 function setDrawer(open) {
+  const sidebar = $('#sidebar'),
+    shade = $('#drawer-shade');
+  const returnFocus = !open && (sidebar.contains(document.activeElement) || document.activeElement === shade);
   document.body.classList.toggle('drawer-open', open);
   $('.workspace').inert = open;
+  // A closing menu is still visible, but it no longer takes focus or clicks.
+  sidebar.inert = shade.inert = !open;
   if (open) {
-    $('#sidebar').setAttribute('role', 'dialog');
-    $('#sidebar').setAttribute('aria-modal', 'true');
+    sidebar.setAttribute('role', 'dialog');
+    sidebar.setAttribute('aria-modal', 'true');
   } else {
-    $('#sidebar').removeAttribute('role');
-    $('#sidebar').removeAttribute('aria-modal');
+    sidebar.removeAttribute('role');
+    sidebar.removeAttribute('aria-modal');
   }
-  $('#drawer-shade').hidden = !open;
+  shade.hidden = !open;
   $('#menu-button').setAttribute('aria-expanded', String(open));
   if (open) $('#close-menu').focus();
-  else if ($('#sidebar').contains(document.activeElement)) $('#menu-button').focus();
+  if (returnFocus) $('#menu-button').focus();
+  if (open) return;
+  // A wide window shows the sidebar all the time and has no transition to wait for.
+  Promise.allSettled(sidebar.getAnimations().map((transition) => transition.finished)).then(() => {
+    if (!document.body.classList.contains('drawer-open')) sidebar.inert = false;
+  });
 }
 function closeDrawer() {
   if (document.body.classList.contains('drawer-open')) setDrawer(false);
