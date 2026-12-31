@@ -18,12 +18,16 @@ private struct AgendaEntry: TimelineEntry {
     let date: Date
     let next: DayEvent?
     let today: [DayEvent]
+    /// Everything left today, including the events a widget has no room for.
+    let remaining: Int
     let hideLockTitles: Bool
     let unavailable: Bool
 
     init(date: Date, events: [DayEvent], hideLockTitles: Bool, unavailable: Bool = false) {
         self.date = date
         (self.next, self.today) = AgendaLogic.widgetEvents(events, at: date)
+        let tomorrow = Calendar.autoupdatingCurrent.dateInterval(of: .day, for: date)!.end
+        self.remaining = events.filter { $0.end > date && $0.start < tomorrow }.count
         self.hideLockTitles = hideLockTitles
         self.unavailable = unavailable
     }
@@ -93,15 +97,24 @@ private enum WidgetDate {
     }
 
     static func when(_ event: DayEvent, now: Date) -> String {
-        let anchor = max(now, event.start)
-        if event.allDay { return day(anchor, relativeTo: now) + " · 종일" }
-        if event.start <= now { return day(event.end, relativeTo: now) + " " + clock(event.end) + "까지" }
-        return day(event.start, relativeTo: now) + " " + clock(event.start)
+        let (day, time) = parts(event, now: now)
+        return day + (event.allDay ? " · " : " ") + time
     }
 
-    static func todayRow(_ event: DayEvent, at now: Date) -> String {
-        if event.allDay { return "종일" }
-        return event.start <= now ? "진행 중" : clock(event.start)
+    /// Leaves out "오늘", for the medium widget and for text too large to keep it.
+    static func brief(_ event: DayEvent, now: Date) -> String {
+        let (day, time) = parts(event, now: now)
+        return day == "오늘" ? time : when(event, now: now)
+    }
+
+    static func status(_ event: DayEvent, now: Date) -> String {
+        (event.start <= now && !event.allDay ? "진행 중 · " : "") + brief(event, now: now)
+    }
+
+    private static func parts(_ event: DayEvent, now: Date) -> (day: String, time: String) {
+        if event.allDay { return (day(max(now, event.start), relativeTo: now), "종일") }
+        if event.start <= now { return (day(event.end, relativeTo: now), clock(event.end) + "까지") }
+        return (day(event.start, relativeTo: now), clock(event.start))
     }
 }
 
@@ -144,76 +157,185 @@ private struct AgendaWidgetView: View {
     }
 
     private var small: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Label(currentLabel, systemImage: "calendar")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(Color.dayfoldAccent)
-                .widgetAccentable()
-            Spacer(minLength: 3)
+        Group {
             if let event = entry.next {
-                Text(WidgetDate.when(event, now: entry.date))
-                    .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                Text(event.title)
-                    .font(.headline).lineLimit(2).privacySensitive()
-                if !event.location.isEmpty {
-                    Label(event.location, systemImage: "mappin")
-                        .font(.caption2).foregroundStyle(.secondary).lineLimit(1).privacySensitive()
+                // The time and the title stay; larger text gives up the heading first, then the place.
+                ViewThatFits(in: .vertical) {
+                    smallEvent(event, heading: true, place: true)
+                    smallEvent(event, heading: false, place: true)
+                    smallEvent(event, heading: false, place: false)
                 }
             } else {
-                Text(emptyMessage).font(.subheadline.weight(.semibold))
-                Text(entry.unavailable ? "앱에서 확인" : "탭하여 일정 추가")
-                    .font(.caption).foregroundStyle(.secondary)
+                ViewThatFits(in: .vertical) {
+                    smallEmpty(heading: true)
+                    smallEmpty(heading: false)
+                }
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private var smallHeading: some View {
+        Label(currentLabel, systemImage: "calendar")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(Color.dayfoldAccent)
+            .widgetAccentable()
+            .padding(.bottom, 4)
+    }
+
+    private func smallEvent(_ event: DayEvent, heading: Bool, place: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if heading { smallHeading }
+            Text(heading ? WidgetDate.when(event, now: entry.date) : WidgetDate.brief(event, now: entry.date))
+                .font(.caption.weight(.semibold)).foregroundStyle(Color.primary.opacity(0.76))
+                .lineLimit(1).minimumScaleFactor(0.4).layoutPriority(1)
+            Text(event.title)
+                .font(.headline).lineLimit(2).minimumScaleFactor(heading ? 1 : 0.5)
+                .truncationMode(.middle).privacySensitive()
+            if place && !event.location.isEmpty {
+                Label(event.location, systemImage: "mappin")
+                    .font(.caption).foregroundStyle(Color.primary.opacity(0.76))
+                    .lineLimit(1).truncationMode(.middle).privacySensitive()
+            }
+        }
+    }
+
+    private func smallEmpty(heading: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if heading { smallHeading }
+            Text(emptyMessage).font(.subheadline.weight(.semibold)).minimumScaleFactor(heading ? 1 : 0.4)
+            Text(entry.unavailable ? "앱에서 확인" : "탭하여 일정 추가")
+                .font(.caption).foregroundStyle(.secondary)
+                .lineLimit(1).minimumScaleFactor(0.4).layoutPriority(1)
+        }
     }
 
     private var medium: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 7) {
-                Image(systemName: "calendar").foregroundStyle(Color.dayfoldAccent).widgetAccentable()
-                Text("오늘의 일정").font(.subheadline.bold())
-                Spacer()
-                Link(destination: WidgetLink.add) {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.title3)
-                        .foregroundStyle(Color.dayfoldAccent)
-                        .frame(minWidth: 36, minHeight: 32)
-                }
-                .accessibilityLabel("새 일정 추가")
-            }
-            if entry.today.isEmpty {
-                Spacer(minLength: 0)
-                if let next = entry.next {
-                    Text("오늘 남은 일정이 없어요").font(.caption).foregroundStyle(.secondary)
-                    Link(destination: WidgetLink.event(next)) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(WidgetDate.when(next, now: entry.date)).font(.caption.monospacedDigit())
-                            Text(next.title).font(.headline).lineLimit(1).privacySensitive()
-                        }
-                    }
-                } else {
-                    Text(emptyMessage).font(.subheadline)
-                    if entry.unavailable { Text("앱에서 확인").font(.caption).foregroundStyle(.secondary) }
-                }
-                Spacer(minLength: 0)
+        Group {
+            if typeSize.isAccessibilitySize {
+                mediumLargeText
             } else {
-                ForEach(entry.today.prefix(typeSize.isAccessibilitySize ? 1 : 3)) { event in
-                    Link(destination: WidgetLink.event(event)) {
-                        HStack(spacing: 7) {
-                            Capsule().fill(event.category.tint).frame(width: 3, height: 17)
-                            Text(WidgetDate.todayRow(event, at: entry.date))
-                                .font(.caption.weight(.medium).monospacedDigit())
-                                .foregroundStyle(.secondary)
-                            Text(event.title).font(.subheadline.weight(.medium)).lineLimit(1)
-                                .privacySensitive()
-                            Spacer(minLength: 0)
-                        }
-                        .contentShape(Rectangle())
+                // Short widgets and the largest standard text drop the heading to keep every link 44pt tall.
+                ViewThatFits(in: .vertical) {
+                    mediumAgenda(heading: true)
+                    mediumAgenda(heading: false)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func mediumAgenda(heading: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if heading {
+                HStack(spacing: 7) {
+                    Image(systemName: "calendar").foregroundStyle(Color.dayfoldAccent).widgetAccentable()
+                    Text("오늘의 일정").font(.subheadline.bold())
+                }
+            }
+            if !entry.today.isEmpty {
+                // Each row takes only the height it needs, so a short title leaves its room to a long one.
+                let first = entry.today.count == 3 ? 2 : 1
+                HStack(alignment: .top, spacing: 8) {
+                    ForEach(entry.today.prefix(first)) { eventLink($0) }
+                }
+                HStack(alignment: .top, spacing: 8) {
+                    ForEach(entry.today.dropFirst(first)) { eventLink($0) }
+                    HStack(spacing: 8) {
+                        hiddenCount(showing: 3)
+                        Spacer(minLength: 0)
+                        addLink
                     }
                 }
-                Spacer(minLength: 0)
+            } else if let next = entry.next {
+                HStack(spacing: 8) {
+                    Text("오늘 남은 일정이 없어요").font(.caption).foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
+                    addLink
+                }
+                eventLink(next)
+            } else {
+                mediumEmpty
             }
+        }
+    }
+
+    private var mediumLargeText: some View {
+        Group {
+            if let event = entry.today.first ?? entry.next {
+                HStack(spacing: 8) {
+                    eventLink(event)
+                    VStack(alignment: .trailing, spacing: 0) {
+                        hiddenCount(showing: 1).lineLimit(1).minimumScaleFactor(0.4)
+                        Spacer(minLength: 0)
+                        addLink
+                    }
+                    .frame(width: 64)
+                }
+            } else {
+                mediumEmpty.minimumScaleFactor(0.4)
+            }
+        }
+    }
+
+    private var mediumEmpty: some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(emptyMessage).font(.subheadline)
+                if entry.unavailable { Text("앱에서 확인").font(.caption).foregroundStyle(.secondary) }
+            }
+            Spacer(minLength: 0)
+            addLink
+        }
+    }
+
+    /// Larger text may shrink to keep two lines of a title. The default size and smaller never do.
+    private var titleScale: CGFloat {
+        if typeSize.isAccessibilitySize { return 0.5 }
+        if typeSize > .xLarge { return 0.6 }
+        return typeSize == .xLarge ? 0.85 : 1
+    }
+
+    private func eventLink(_ event: DayEvent) -> some View {
+        Link(destination: WidgetLink.event(event)) {
+            VStack(alignment: .leading, spacing: 1) {
+                ViewThatFits(in: .horizontal) {
+                    Text(WidgetDate.status(event, now: entry.date))
+                    Text(WidgetDate.brief(event, now: entry.date)).minimumScaleFactor(0.5)
+                }
+                .font(.caption.weight(event.start <= entry.date ? .semibold : .medium).monospacedDigit())
+                .lineLimit(1).layoutPriority(1)
+                ShrinkOnlyWhenShort {
+                    Text(event.title)
+                        .font(.subheadline.weight(.medium)).lineLimit(2).minimumScaleFactor(titleScale)
+                        .truncationMode(.middle).privacySensitive()
+                }
+            }
+            // A link centers the second line of a title by default.
+            .multilineTextAlignment(.leading)
+            // Color.primary is the label color; the .primary style would keep the link's blue.
+            .foregroundStyle(Color.primary)
+            .padding(.leading, 10)
+            .background(alignment: .leading) { Capsule().fill(event.category.tint).frame(width: 3) }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
+            .contentShape(Rectangle())
+        }
+    }
+
+    private var addLink: some View {
+        Link(destination: WidgetLink.add) {
+            Image(systemName: "plus.circle.fill")
+                .font(.title3)
+                .foregroundStyle(Color.dayfoldAccent)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("새 일정 추가")
+    }
+
+    @ViewBuilder private func hiddenCount(showing shown: Int) -> some View {
+        if entry.remaining > shown {
+            Text("외 \(entry.remaining - shown)건").font(.caption).foregroundStyle(Color.primary)
         }
     }
 
@@ -245,6 +367,19 @@ private struct AgendaWidgetView: View {
     }
 }
 
+/// Asks for a tenth of a point more than a title needs. Stacks divide their height in fractions, and a title that is
+/// offered a hair less than its own height is drawn a step smaller even though the widget has room to spare.
+private struct ShrinkOnlyWhenShort: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let size = subviews[0].sizeThatFits(proposal)
+        return CGSize(width: size.width, height: min(size.height + 0.1, proposal.height ?? .infinity))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    }
+}
+
 @main
 struct DayfoldWidget: Widget {
     var body: some WidgetConfiguration {
@@ -252,7 +387,7 @@ struct DayfoldWidget: Widget {
             AgendaWidgetView(entry: entry)
         }
         .configurationDisplayName("Dayfold 일정")
-        .description("다음 일정과 오늘 남은 일정을 확인하고 빠르게 추가하세요.")
+        .description("작게는 다음 일정 하나를, 중간 크기에서는 남은 일정과 추가 버튼을 보여요.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline])
     }
 }
