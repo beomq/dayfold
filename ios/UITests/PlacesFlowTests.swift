@@ -59,4 +59,43 @@ final class PlacesFlowTests: XCTestCase {
         let removed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: row)
         XCTAssertEqual(XCTWaiter.wait(for: [removed], timeout: 5), .completed)
     }
+
+    func testDeletedPlaceCanBeRestoredFromTheSwipeAndTheVisibleButton() throws {
+        continueAfterFailure = false
+        let name = "Garden" + String(UUID().uuidString.prefix(6))
+        try openPlaces()
+        app.buttons["placeManualAdd"].tap()
+        let nameField = app.textFields["manualPlaceName"]
+        XCTAssertTrue(nameField.waitForExistence(timeout: 5))
+        nameField.tap()
+        nameField.typeText(name)
+        app.buttons["placeConfirmSave"].tap()
+
+        // Saving selects the new place.
+        let row = app.buttons["placeRow-" + name]
+        let delete = app.buttons["placeDelete"]
+        let undo = app.buttons["placeUndo"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(delete.waitForExistence(timeout: 5))
+        XCTAssertTrue(delete.label.contains(name))
+        delete.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(delete.exists)
+        undo.tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(delete.waitForExistence(timeout: 5))
+        XCTAssertFalse(undo.exists)
+
+        app.terminate()
+        try openPlaces()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertFalse(undo.exists)
+        row.swipeLeft()
+        app.buttons["삭제"].firstMatch.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(undo.exists)
+        app.terminate()
+        try openPlaces()
+        XCTAssertFalse(row.exists)
+    }
 }

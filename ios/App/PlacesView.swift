@@ -1,7 +1,17 @@
 import MapKit
 import SwiftUI
 
+@MainActor private func failureMessage(_ error: Error) -> String {
+    SavedPlacesStore.message(for: error, unlocked: UIApplication.shared.isProtectedDataAvailable)
+}
+
 struct SavedPlacesView: View {
+    private struct Deletion {
+        let removed: RemovedPlace
+        let group: String?
+        let wasSelected: Bool
+    }
+
     private let actionTitle: String
     private let choose: (SavedPlace) -> Void
     @Environment(\.dismiss) private var dismiss
@@ -13,7 +23,10 @@ struct SavedPlacesView: View {
     @State private var finishedQuery: String?
     @State private var searchFailed = false
     @State private var selectedID: UUID?
-    @State private var storeError: String?
+    @State private var loaded = false
+    @State private var readFailure: String?
+    @State private var changeError: String?
+    @State private var deletions: [Deletion] = []
     @State private var saving: SavedPlace?
     @State private var camera: MapCameraPosition = .automatic
     @FocusState private var searching: Bool
@@ -53,7 +66,11 @@ struct SavedPlacesView: View {
                         candidates(showMap: true)
                     }
                 }
-                if let selected { actions(for: selected) }
+                if let last = deletions.last { undoBar(for: last.removed.place) }
+                // Large text needs the room, so there the actions follow the selected row in the list.
+                if let selected, !typeSize.isAccessibilitySize {
+                    actions(for: selected).padding(.horizontal).padding(.vertical, 8).background(.bar)
+                }
             }
             .navigationTitle("가고 싶은 곳")
             .navigationBarTitleDisplayMode(.inline)
@@ -66,10 +83,7 @@ struct SavedPlacesView: View {
                     .accessibilityIdentifier("placeManualAdd")
                 }
             }
-            .task {
-                do { places = try SavedPlacesStore.load() }
-                catch { storeError = error.localizedDescription }
-            }
+            .task { read() }
             .task(id: term) { await search(term) }
             .onChange(of: term) { _, _ in
                 if !term.isEmpty { selectedID = nil }
@@ -78,7 +92,7 @@ struct SavedPlacesView: View {
             .onChange(of: group) { _, _ in camera = .automatic }
             .sheet(item: $saving) { place in
                 PlaceSaveForm(place: place, groups: groups) { candidate in
-                    places = try SavedPlacesStore.save(candidate)
+                    show(try SavedPlacesStore.save(candidate))
                     group = candidate.group.isEmpty ? nil : candidate.group
                     query = ""
                     selectedID = places.first { $0.group == candidate.group && $0.isSameSite(as: candidate) }?.id
@@ -86,9 +100,9 @@ struct SavedPlacesView: View {
                     saving = nil
                 }
             }
-            .alert("장소를 불러오지 못했어요", isPresented: Binding(
-                get: { storeError != nil }, set: { if !$0 { storeError = nil } }
-            )) { Button("확인") {} } message: { Text(storeError ?? "") }
+            .alert("장소를 변경하지 못했어요", isPresented: Binding(
+                get: { changeError != nil }, set: { if !$0 { changeError = nil } }
+            )) { Button("확인") {} } message: { Text(changeError ?? "") }
         }
     }
 
@@ -112,6 +126,24 @@ struct SavedPlacesView: View {
     }
 
     private func candidates(showMap: Bool) -> some View {
+        ScrollViewReader { scroll in
+            list(showMap: showMap)
+                // The bar that appears for a new selection shortens the list and could cover that row.
+                .background {
+                    if !typeSize.isAccessibilitySize {
+                        GeometryReader { proxy in
+                            SelectionReveal(selection: selectedID, isListed: selected != nil, size: proxy.size) { scroll.scrollTo($0) }
+                        }
+                    }
+                }
+                // Large text puts the actions below the row instead, so the row moves up to show them.
+                .task(id: selectedID) {
+                    if let selected, typeSize.isAccessibilitySize { scroll.scrollTo(selected.id, anchor: .top) }
+                }
+        }
+    }
+
+    private func list(showMap: Bool) -> some View {
         List {
             if showMap, visible.contains(where: { $0.latitude != nil }) {
                 Section {
@@ -133,7 +165,11 @@ struct SavedPlacesView: View {
                 if visible.isEmpty {
                     if !term.isEmpty && finishedQuery != term {
                         ProgressView("검색 중")
-                    } else {
+                    } else if term.isEmpty, let readFailure {
+                        Text(readFailure).font(.subheadline).accessibilityIdentifier("placesReadFailure")
+                        Button(action: read) { Label("장소 다시 읽기", systemImage: "arrow.clockwise") }
+                            .accessibilityIdentifier("placesReload")
+                    } else if !term.isEmpty || loaded {
                         Text(term.isEmpty ? "가고 싶은 장소를 검색하거나 +로 직접 추가하세요." :
                                 (searchFailed ? "지도를 검색하지 못했어요. +로 장소를 직접 추가할 수 있어요." :
                                     "검색 결과가 없어요. 지역을 함께 입력해 보세요."))
@@ -166,11 +202,13 @@ struct SavedPlacesView: View {
                                 .accessibilityLabel("선택됨")
                         }
                     }
-                    .swipeActions {
+                    .swipeActions(allowsFullSwipe: false) {
                         if term.isEmpty {
-                            Button("삭제", role: .destructive) { remove(place) }
+                            Button(role: .destructive) { remove(place) } label: { Label("삭제", systemImage: "trash") }
+                                .tint(.red)
                         }
                     }
+                    if selectedID == place.id && typeSize.isAccessibilitySize { actions(for: place) }
                 }
             }
         }
@@ -193,20 +231,84 @@ struct SavedPlacesView: View {
         }
     }
 
-    private func actions(for place: SavedPlace) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) { actionButtons(for: place) }
-            VStack(spacing: 4) { actionButtons(for: place) }
+    private func undoBar(for place: SavedPlace) -> some View {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 10))
+        return layout {
+            Text("‘" + place.name + "’ 장소를 지웠어요.")
+                .font(.subheadline).lineLimit(3).truncationMode(.middle)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("placeRemoved")
+            Button("되돌리기", action: undo).buttonStyle(.bordered).accessibilityIdentifier("placeUndo")
         }
-        .frame(maxWidth: .infinity)
         .padding(.horizontal).padding(.vertical, 8)
         .background(.bar)
     }
 
+    @ViewBuilder private func actions(for place: SavedPlace) -> some View {
+        if typeSize.isAccessibilitySize {
+            VStack(spacing: 4) {
+                chooseButton(for: place)
+                HStack(spacing: 10) {
+                    directionsLink(for: place)
+                    deleteButton(for: place)
+                }
+                saveButton(for: place)
+            }
+            .frame(maxWidth: .infinity)
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) {
+                    selectionTitle(for: place)
+                    actionButtons(for: place)
+                }
+                VStack(spacing: 8) {
+                    selectionTitle(for: place)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 10) { actionButtons(for: place) }
+                        VStack(spacing: 4) { actionButtons(for: place) }
+                    }
+                }
+            }
+        }
+    }
+
+    private func selectionTitle(for place: SavedPlace) -> some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(place.name).font(.headline).lineLimit(2)
+                if !place.group.isEmpty { Text(place.group).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("placeSelectedName")
+            deleteButton(for: place)
+        }
+    }
+
+    // A map result is not saved yet, so there is nothing to delete.
+    @ViewBuilder private func deleteButton(for place: SavedPlace) -> some View {
+        if term.isEmpty {
+            Button(role: .destructive) { remove(place) } label: { Label("삭제", systemImage: "trash") }
+                .buttonStyle(.bordered).tint(.red)
+                .accessibilityLabel(place.name + " 삭제")
+                .accessibilityIdentifier("placeDelete")
+        }
+    }
+
     @ViewBuilder private func actionButtons(for place: SavedPlace) -> some View {
+        chooseButton(for: place)
+        saveButton(for: place)
+        directionsLink(for: place)
+    }
+
+    private func chooseButton(for place: SavedPlace) -> some View {
         Button(actionTitle) { choose(place) }
             .buttonStyle(.borderedProminent)
             .accessibilityIdentifier("placeChoose")
+    }
+
+    private func saveButton(for place: SavedPlace) -> some View {
         Button {
             var candidate = place
             candidate.group = group ?? place.group
@@ -215,8 +317,12 @@ struct SavedPlacesView: View {
             Label(term.isEmpty ? "다른 묶음에 저장" : "후보로 저장", systemImage: "bookmark")
         }
         .buttonStyle(.bordered).accessibilityIdentifier("placeSaveCandidate")
+    }
+
+    @ViewBuilder private func directionsLink(for place: SavedPlace) -> some View {
         if let url = place.directionsURL {
             Link(destination: url) { Image(systemName: "arrow.triangle.turn.up.right.diamond") }
+                .buttonStyle(.borderless)
                 .frame(minWidth: 44, minHeight: 44).accessibilityLabel("지도 앱에서 길찾기")
         }
     }
@@ -250,14 +356,82 @@ struct SavedPlacesView: View {
         }
     }
 
+    private func show(_ latest: [SavedPlace]) {
+        places = latest
+        loaded = true
+        readFailure = nil
+        deletions.removeAll { $0.removed.match(in: latest) != nil }
+    }
+
+    private func read() {
+        do { show(try SavedPlacesStore.load()) }
+        catch { readFailure = failureMessage(error) }
+    }
+
     private func remove(_ place: SavedPlace) {
         do {
-            places = try SavedPlacesStore.delete(place.id)
+            let result = try SavedPlacesStore.delete(place.id)
+            show(result.places)
+            if let removed = result.removed {
+                deletions.append(Deletion(removed: removed, group: group, wasSelected: selectedID == place.id))
+            }
             if selectedID == place.id { selectedID = nil }
             if let group, !places.contains(where: { $0.group == group }) { self.group = nil }
             camera = .automatic
-        } catch { storeError = error.localizedDescription }
+        } catch { changeError = failureMessage(error) }
     }
+
+    private func undo() {
+        guard let last = deletions.last else { return }
+        do {
+            show(try SavedPlacesStore.restore(last.removed))
+            group = last.group
+            if last.wasSelected && term.isEmpty { selectedID = last.removed.match(in: places)?.id }
+            camera = .automatic
+        } catch { changeError = failureMessage(error) }
+    }
+}
+
+/// Calls back once for each new selection. A row that a filter hides and shows again is not a new one.
+/// `size` is what the list gets next to the bars of this selection. UIKit applies it later, and until then
+/// the list counts a row that the bar is about to cover as visible and does not scroll.
+private struct SelectionReveal: UIViewRepresentable {
+    let selection: UUID?
+    let isListed: Bool
+    let size: CGSize
+    let reveal: (UUID) -> Void
+
+    final class Probe: UIView {
+        private var latest: SelectionReveal
+        private var pending: UUID?
+
+        init(_ initial: SelectionReveal) {
+            latest = initial
+            super.init(frame: .zero)
+            isUserInteractionEnabled = false
+        }
+
+        @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+        func update(_ next: SelectionReveal) {
+            if next.selection != latest.selection { pending = next.selection }
+            if !next.isListed { pending = nil }
+            latest = next
+            if pending != nil { setNeedsLayout() }
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            // Frames are rounded to pixels.
+            guard let id = pending, abs(bounds.width - latest.size.width) < 1, abs(bounds.height - latest.size.height) < 1 else { return }
+            pending = nil
+            // The list itself is laid out in this same pass.
+            DispatchQueue.main.async { [reveal = latest.reveal] in reveal(id) }
+        }
+    }
+
+    func makeUIView(context: Context) -> Probe { Probe(self) }
+    func updateUIView(_ probe: Probe, context: Context) { probe.update(self) }
 }
 
 private extension SavedPlace {
@@ -324,7 +498,7 @@ private struct PlaceSaveForm: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("저장") {
                         do { try onSave(place) }
-                        catch { self.error = error.localizedDescription }
+                        catch { self.error = failureMessage(error) }
                     }
                     .disabled(place.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .accessibilityIdentifier("placeConfirmSave")
