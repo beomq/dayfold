@@ -10,7 +10,8 @@ function element() {
   return Object.assign(new EventTarget(), {
     dataset: {}, style: { setProperty() {} }, classList: { toggle() {}, add() {}, contains: () => false },
     children: [], lastElementChild: {}, append() {}, replaceChildren() {}, remove() {},
-    setAttribute() {}, removeAttribute() {}, focus() {}, querySelectorAll: () => [],
+    setAttribute() {}, removeAttribute() {}, before() {}, querySelectorAll: () => [],
+    focus() { document.activeElement = this; },
     querySelector(selector) {
       if (!parts.has(selector)) parts.set(selector, element());
       return parts.get(selector);
@@ -108,6 +109,211 @@ function deleteEvent(footer) {
   footer.querySelector('.ed-confirm').querySelector('[data-remove]').dispatchEvent(new Event('click'));
 }
 
+function escapeKey() {
+  return Object.assign(new Event('keydown', { cancelable: true }), { key: 'Escape' });
+}
+
+function escape(dialog, { cancelable = true } = {}) {
+  if (!dialog.dispatchEvent(escapeKey())) return;
+  // The native default action sends cancel before closing.
+  if (dialog.dispatchEvent(new Event('cancel', { cancelable }))) dialog.close();
+}
+
+// Node's EventTarget has no parent tree. Deliver a control's event to the listening container.
+function bubble(container, type, control) {
+  container.dispatchEvent(Object.defineProperty(new Event(type), 'target', { value: control }));
+}
+
+test('Escape로 닫기를 묻고 다시 Escape를 누르면 원문을 그대로 작성한다', async t => {
+  const { open, storage } = await calendar(t);
+  const { dialog, fields, footer, submit } = open();
+  fields.title.value = '  초안 ';
+  fields.notes.value = '첫 줄\n둘째 줄 ';
+  escape(dialog);
+  const prompt = footer.querySelector('.ed-confirm');
+  assert.equal(dialog.open, true);
+  assert.equal(prompt.hidden, false);
+  assert.equal(document.activeElement, prompt.querySelector('[data-keep]'));
+  assert.equal(document.activeElement.textContent, '계속 작성');
+  submit();
+  escape(dialog);
+  await setImmediate();
+  assert.equal(dialog.open, true);
+  assert.equal(prompt.hidden, true);
+  assert.equal(fields.title.value, '  초안 ');
+  assert.equal(fields.notes.value, '첫 줄\n둘째 줄 ');
+  assert.deepEqual(loadEvents(storage), []);
+});
+
+test('메모 복귀 직후 다시 Escape를 눌러도 취소 불가능한 기본 닫기가 확인을 건너뛰지 않는다', async t => {
+  const { open, storage } = await calendar(t);
+  const { dialog, fields, footer } = open();
+  const prompt = footer.querySelector('.ed-confirm');
+  const keep = prompt.querySelector('[data-keep]');
+  fields.title.value = '독서 모임';
+  fields.notes.value = '읽던 책과 메모 가져가기';
+  fields.notes.focus();
+  bubble(dialog.querySelector('.ed-body'), 'focusin', fields.notes);
+
+  escape(dialog);
+  assert.equal(document.activeElement, keep);
+  keep.dispatchEvent(new Event('click'));
+  assert.equal(document.activeElement, fields.notes);
+  escape(dialog);
+  assert.equal(prompt.hidden, false);
+  escape(dialog);
+  assert.equal(prompt.hidden, true);
+  assert.equal(document.activeElement, fields.notes);
+  escape(dialog, { cancelable: false });
+  assert.equal(dialog.open, true);
+  assert.equal(prompt.hidden, false);
+  assert.equal(document.activeElement, keep);
+  assert.equal(fields.title.value, '독서 모임');
+  assert.equal(fields.notes.value, '읽던 책과 메모 가져가기');
+  assert.deepEqual(loadEvents(storage), []);
+});
+
+test('확인 중에 다른 칸을 지나가도 쓰던 칸으로 돌아가고, 그 사이 고친 칸이 있으면 그 칸으로 돌아간다', async t => {
+  const { open } = await calendar(t);
+  const { dialog, form, fields } = open();
+  const body = dialog.querySelector('.ed-body');
+  fields.notes.value = '읽던 책과 메모 가져가기';
+  bubble(body, 'focusin', fields.notes);
+  escape(dialog);
+  bubble(body, 'focusin', fields.title);
+  escape(dialog);
+  assert.equal(document.activeElement, fields.notes);
+
+  escape(dialog);
+  bubble(body, 'focusin', fields.title);
+  fields.title.value = '독서 모임';
+  bubble(form, 'input', fields.title);
+  escape(dialog);
+  assert.equal(document.activeElement, fields.title);
+});
+
+test('삭제를 묻는 중의 Escape는 확인만 닫고 고치던 내용과 일정을 남긴다', async t => {
+  const { open, storage } = await calendar(t, [original]);
+  const { dialog, fields, footer } = open('#next-event');
+  const prompt = footer.querySelector('.ed-confirm');
+  const remove = footer.querySelector('.ed-delete');
+  for (const notes of ['', '고치던 메모']) {
+    fields.notes.value = notes;
+    remove.dispatchEvent(new Event('click'));
+    assert.equal(prompt.hidden, false);
+    escape(dialog);
+    assert.equal(dialog.open, true);
+    assert.equal(prompt.hidden, true);
+    assert.equal(document.activeElement, remove);
+    assert.equal(fields.notes.value, notes);
+  }
+  await setImmediate();
+  assert.deepEqual(loadEvents(storage), [original]);
+});
+
+test('조합 중이거나 이미 처리된 Escape와 키 반복은 편집과 확인 사이를 전환하지 않는다', async t => {
+  const { open } = await calendar(t);
+  const { dialog, fields, footer } = open();
+  const prompt = footer.querySelector('.ed-confirm');
+  fields.notes.value = '작성 중';
+  for (const hidden of [true, false]) {
+    const handled = escapeKey();
+    handled.preventDefault();
+    dialog.dispatchEvent(handled);
+    assert.equal(prompt.hidden, hidden);
+    assert.equal(dialog.dispatchEvent(Object.assign(escapeKey(), { isComposing: true })), true);
+    assert.equal(prompt.hidden, hidden);
+    assert.equal(dialog.dispatchEvent(Object.assign(escapeKey(), { repeat: true })), false);
+    assert.equal(prompt.hidden, hidden);
+    assert.equal(dialog.open, true);
+    if (hidden) escape(dialog);
+  }
+});
+
+test('분류만 바꿔도 상단 닫기로 확인하고 계속 작성한 뒤 변경만 버린다', async t => {
+  const { open, storage } = await calendar(t, [original]);
+  const { dialog, form, footer, fields } = open('#next-event');
+  const category = form.querySelector('input[name="category"]:checked');
+  category.value = 'project';
+  dialog.querySelector('.ed-close').dispatchEvent(new Event('click'));
+  assert.equal(dialog.open, true);
+  const prompt = footer.querySelector('.ed-confirm');
+  prompt.querySelector('[data-keep]').dispatchEvent(new Event('click'));
+  assert.equal(category.value, 'project');
+  assert.equal(document.activeElement, fields.title);
+  footer.querySelector('.ed-cancel').dispatchEvent(new Event('click'));
+  assert.equal(prompt.hidden, false);
+  const discard = prompt.querySelector('[data-remove]');
+  assert.equal(discard.textContent, '변경 버리기');
+  discard.dispatchEvent(new Event('click'));
+  await setImmediate();
+  assert.equal(dialog.open, false);
+  assert.deepEqual(loadEvents(storage), [original]);
+});
+
+test('하단 취소에서 계속 작성해도 이후의 일정 삭제 확인과 취소는 구분된다', async t => {
+  const { open, storage } = await calendar(t, [original]);
+  const { dialog, fields, footer } = open('#next-event');
+  fields.allDay.checked = true;
+  fields.allDay.dispatchEvent(new Event('change'));
+  footer.querySelector('.ed-cancel').dispatchEvent(new Event('click'));
+  assert.equal(dialog.open, true);
+  const prompt = footer.querySelector('.ed-confirm');
+  const keep = prompt.querySelector('[data-keep]');
+  keep.dispatchEvent(new Event('click'));
+  assert.equal(fields.allDay.checked, true);
+  footer.querySelector('.ed-delete').dispatchEvent(new Event('click'));
+  assert.equal(keep.textContent, '삭제 취소');
+  keep.dispatchEvent(new Event('click'));
+  assert.equal(dialog.open, true);
+  assert.equal(prompt.hidden, true);
+  assert.deepEqual(loadEvents(storage), [original]);
+});
+
+test('빈 새 일정, 변경 없는 일정, 원래 시각으로 되돌린 일정은 바로 닫힌다', async t => {
+  const { open } = await calendar(t, [original]);
+  const blank = open();
+  escape(blank.dialog);
+  assert.equal(blank.dialog.open, false);
+  const unchanged = open('#next-event');
+  unchanged.dialog.querySelector('.ed-close').dispatchEvent(new Event('click'));
+  assert.equal(unchanged.dialog.open, false);
+  const { dialog, fields, footer, form } = open('#next-event');
+  for (const time of ['10:30', '09:00']) {
+    fields.startTime.value = time;
+    form.dispatchEvent(new Event('input'));
+    fields.startTime.dispatchEvent(new Event('change'));
+  }
+  assert.equal(fields.endTime.value, '10:00');
+  footer.querySelector('.ed-cancel').dispatchEvent(new Event('click'));
+  assert.equal(dialog.open, false);
+});
+
+test('읽기 전용 일정의 닫기는 작성 확인을 거치지 않는다', async t => {
+  const { open } = await calendar(t, [{ ...original, source: 'google' }]);
+  const { dialog } = open('#next-event');
+  dialog.querySelector('.ed-close').dispatchEvent(new Event('click'));
+  assert.equal(dialog.open, false);
+});
+
+test('저장이 거부된 뒤에도 닫기 확인에서 돌아와 초안을 수정하고 저장한다', async t => {
+  const { open, storage } = await calendar(t);
+  t.mock.method(storage, 'setItem', () => { throw new Error('write refused'); }, { times: 1 });
+  const { dialog, fields, footer, submit } = open();
+  fields.title.value = '미저장';
+  submit();
+  await setImmediate();
+  escape(dialog);
+  assert.equal(dialog.open, true);
+  footer.querySelector('.ed-confirm').querySelector('[data-keep]').dispatchEvent(new Event('click'));
+  assert.equal(fields.title.value, '미저장');
+  fields.title.value = '수정 후 저장';
+  submit();
+  await setImmediate();
+  assert.equal(dialog.open, false);
+  assert.deepEqual(loadEvents(storage).map(event => event.title), ['수정 후 저장']);
+});
+
 for (const action of ['수정', '삭제']) {
   test(`다른 창의 최신본을 이전 폼으로 ${action}하지 않고 초안도 유지한다`, async t => {
     const { storage, locks, open } = await calendar(t, [original]);
@@ -162,6 +368,7 @@ test('잠금 대기 중 중복 제출과 닫기 후 늦은 저장이 새 날짜�
   await setImmediate();
   assert.deepEqual(queued, ['dayfold.write']);
   assert.equal(first.dialog.open, true);
+  assert.equal(first.dialog.dispatchEvent(escapeKey()), true);
   first.footer.querySelector('.ed-cancel').dispatchEvent(new Event('click'));
   assert.equal(first.dialog.open, false);
   page.querySelector('#next').onclick();
