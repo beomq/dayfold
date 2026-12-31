@@ -468,6 +468,10 @@ main {
 .primary-button:hover {
   background: #4840c7;
 }
+.primary-button:active {
+  background: #3730a3;
+  border-color: #3730a3;
+}
 .primary-button svg {
   width: 16px;
   height: 16px;
@@ -818,6 +822,7 @@ main {
   font-size: 14px;
   box-shadow: 0 8px 25px #25214325;
   max-width: min(90vw, 550px);
+  pointer-events: none;
 }
 #menu-button,
 #close-menu {
@@ -912,13 +917,17 @@ main {
   .sidebar {
     width: 224px;
     transform: translateX(-100%);
-    transition: transform 0.18s;
     visibility: hidden;
     z-index: 9;
   }
   .drawer-open .sidebar {
     transform: translateX(0);
+    transition: transform 0.18s;
     visibility: visible;
+  }
+  /* Only a menu that setDrawer() is closing is inert here. Hide it once it has left. */
+  .sidebar[inert] {
+    transition: transform 0.18s, visibility 0s 0.18s;
   }
   #drawer-shade {
     position: fixed;
@@ -926,6 +935,16 @@ main {
     background: #16152655;
     border: 0;
     z-index: 8;
+    transition: opacity 0.18s;
+  }
+  #drawer-shade[hidden] {
+    opacity: 0;
+    transition: opacity 0.18s, display 0.18s allow-discrete;
+  }
+  @starting-style {
+    #drawer-shade:not([hidden]) {
+      opacity: 0;
+    }
   }
   #menu-button,
   #close-menu {
@@ -1086,6 +1105,25 @@ main {
   *::after {
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+}
+@media (max-width: 900px) and (prefers-reduced-motion: reduce) {
+  .sidebar {
+    opacity: 0;
+    transform: none;
+  }
+  .drawer-open .sidebar {
+    opacity: 1;
+    transition: opacity 0.12s !important;
+  }
+  .sidebar[inert] {
+    transition: opacity 0.12s, visibility 0s 0.12s !important;
+  }
+  #drawer-shade {
+    transition: opacity 0.12s !important;
+  }
+  #drawer-shade[hidden] {
+    transition: opacity 0.12s, display 0.12s allow-discrete !important;
   }
 }
 #google-status {
