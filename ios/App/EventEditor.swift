@@ -167,6 +167,26 @@ private struct EventDraft: Equatable {
     }
 }
 
+/// Names a saved item in a confirmation. A long title is shortened so that the buttons stay on screen.
+func confirmationTarget(_ date: Date, _ title: String) -> String {
+    let day = date.formatted(.dateTime.locale(Locale(identifier: "ko_KR")).year().month().day().weekday())
+    return day + " " + confirmationName(title)
+}
+
+func confirmationName(_ title: String) -> String {
+    "‘" + (title.count > 40 ? String(title.prefix(40)) + "…" : title) + "’"
+}
+
+extension DayEvent {
+    func deletionNotice(linkedRecords: Int) -> String {
+        let target = confirmationTarget(start, title)
+        // The actual minutes and the answer live in the event itself, unlike the linked records.
+        let hasResult = checkIn != nil || workout?.actualMinutes != nil
+        let erased = target + (hasResult ? " 일정과 여기에 남긴 운동 결과가 지워" : " 일정이 지워")
+        return linkedRecords == 0 ? erased + "져요." : erased + "지고, 연결된 기록 \(linkedRecords)개는 남아요."
+    }
+}
+
 struct EventEditor: View {
     let event: DayEvent?
     let events: [DayEvent]
@@ -265,9 +285,9 @@ struct EventEditor: View {
                     Button(readOnly ? "닫기" : "취소") {
                         if dirty { confirmingDiscard = true } else { onClose() }
                     }
-                    .confirmationDialog("작성한 변경 사항을 버릴까요?", isPresented: $confirmingDiscard, titleVisibility: .visible) {
-                        Button("변경 사항 버리기", role: .destructive, action: onClose)
+                    .alert("작성한 변경 사항을 버릴까요?", isPresented: $confirmingDiscard) {
                         Button("계속 작성", role: .cancel) {}
+                        Button("변경 사항 버리기", role: .destructive, action: onClose)
                     }
                 }
             }
@@ -387,10 +407,10 @@ struct EventEditor: View {
                 Section {
                     Button("일정 삭제", role: .destructive) { confirmingDelete = true }
                         .accessibilityIdentifier("deleteEvent")
-                        .confirmationDialog("이 일정을 삭제할까요?", isPresented: $confirmingDelete, titleVisibility: .visible) {
-                            Button("삭제", role: .destructive, action: delete)
+                        .alert("이 일정을 삭제할까요?", isPresented: $confirmingDelete, presenting: event) { _ in
                             Button("취소", role: .cancel) {}
-                        }
+                            Button("삭제", role: .destructive, action: delete)
+                        } message: { Text($0.deletionNotice(linkedRecords: linkedEntries.count)) }
                 }
             }
         }

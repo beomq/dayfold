@@ -201,9 +201,9 @@ private struct MissedActivityEditor: View {
                     Button("취소") {
                         if dirty { discard = true } else { dismiss() }
                     }
-                    .confirmationDialog("작성한 내용을 버릴까요?", isPresented: $discard, titleVisibility: .visible) {
-                        Button("변경 사항 버리기", role: .destructive) { dismiss() }
+                    .alert("작성한 내용을 버릴까요?", isPresented: $discard) {
                         Button("계속 작성", role: .cancel) {}
+                        Button("변경 사항 버리기", role: .destructive) { dismiss() }
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {

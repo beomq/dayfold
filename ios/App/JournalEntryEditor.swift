@@ -19,6 +19,17 @@ private struct JournalFields: Equatable {
     }
 }
 
+extension JournalEntry {
+    /// A linked pass keeps its lessons and the paid amount when the expense goes away.
+    func deletionNotice(lessonTitle: String?) -> String {
+        let unnamed = kind == .expense && subject.isEmpty && note.isEmpty
+        let target = confirmationTarget(day, unnamed ? won(Decimal(amount ?? 0)) : displayTitle)
+        guard kind == .expense else { return target + " 기록이 지워져요." }
+        guard let lessonTitle else { return target + " 기록이 지워지고 가계부 합계에서도 빠져요." }
+        return target + " 기록이 지워져 가계부 합계에서 빠지고, 이용권 " + confirmationName(lessonTitle) + "의 횟수와 결제 금액은 남아요."
+    }
+}
+
 struct JournalEntryEditor: View {
     let entry: JournalEntry
     let isNew: Bool
@@ -139,10 +150,10 @@ struct JournalEntryEditor: View {
                         Section {
                             Button("기록 삭제", role: .destructive) { delete = true }
                                 .accessibilityIdentifier("journalDelete")
-                                .confirmationDialog("이 기록을 삭제할까요?", isPresented: $delete, titleVisibility: .visible) {
-                                    Button("삭제", role: .destructive) { finish { try onDelete(entry) } }
+                                .alert("이 기록을 삭제할까요?", isPresented: $delete) {
                                     Button("취소", role: .cancel) {}
-                                }
+                                    Button("삭제", role: .destructive) { finish { try onDelete(entry) } }
+                                } message: { Text(entry.deletionNotice(lessonTitle: lessonTitle)) }
                         }
                     }
                 }
@@ -154,9 +165,9 @@ struct JournalEntryEditor: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("취소") { if dirty { discard = true } else { onClose() } }
-                        .confirmationDialog("작성한 변경 사항을 버릴까요?", isPresented: $discard, titleVisibility: .visible) {
-                            Button("변경 사항 버리기", role: .destructive, action: onClose)
+                        .alert("작성한 변경 사항을 버릴까요?", isPresented: $discard) {
                             Button("계속 작성", role: .cancel) {}
+                            Button("변경 사항 버리기", role: .destructive, action: onClose)
                         }
                 }
             }

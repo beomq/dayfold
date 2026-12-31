@@ -70,9 +70,9 @@ struct QuickRecordView: View {
                     Button("취소") {
                         if dirty { confirmingDiscard = true } else { onClose() }
                     }
-                    .confirmationDialog("작성한 기록을 버릴까요?", isPresented: $confirmingDiscard, titleVisibility: .visible) {
-                        Button("변경 사항 버리기", role: .destructive, action: onClose)
+                    .alert("작성한 기록을 버릴까요?", isPresented: $confirmingDiscard) {
                         Button("계속 작성", role: .cancel) {}
+                        Button("변경 사항 버리기", role: .destructive, action: onClose)
                     }
                 }
             }

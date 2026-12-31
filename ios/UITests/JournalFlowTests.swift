@@ -525,4 +525,36 @@ final class JournalFlowTests: XCTestCase {
         XCTAssertEqual(note.value as? String, question)
         deleteOpenJournalEntry()
     }
+
+    func testJournalConfirmationsKeepTheDraftAndNameWhatWillBeDeleted() throws {
+        app.launchEnvironment["DAYFOLD_UI_TEST_JOURNAL"] = UUID().uuidString
+        app.launchEnvironment["DAYFOLD_UI_TEST_EVENTS"] = UUID().uuidString
+        let text = "Evening walk"
+        let note = app.descendants(matching: .any).matching(identifier: "journalNote").firstMatch
+        let alert = app.alerts.firstMatch
+        try beginJournal("memo", menuTitle: "메모")
+        enter(text, in: note)
+        app.buttons["취소"].firstMatch.tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        XCTAssertTrue(alert.buttons["변경 사항 버리기"].exists)
+        alert.buttons["계속 작성"].tap()
+        waitForRemoval(alert)
+        XCTAssertEqual(note.value as? String, text)
+        saveJournal()
+
+        openArchive()
+        let row = journalRow(containing: text, in: archiveList)
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        let delete = app.buttons["journalDelete"]
+        XCTAssertTrue(app.buttons["journalSave"].waitForExistence(timeout: 5))
+        reveal(delete, in: app.collectionViews.firstMatch)
+        delete.tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        XCTAssertTrue(alert.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch.exists)
+        alert.buttons["취소"].tap()
+        waitForRemoval(alert)
+        deleteOpenJournalEntry()
+        waitForRemoval(row)
+    }
 }

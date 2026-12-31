@@ -151,9 +151,9 @@ struct LessonPurchaseView: View {
                         .accessibilityIdentifier("lessonDismissKeyboard")
                 }
             }
-            .confirmationDialog("작성한 이용권 정보를 버릴까요?", isPresented: $confirmDiscard, titleVisibility: .visible) {
-                Button("변경 사항 버리기", role: .destructive) { dismiss() }
+            .alert("작성한 이용권 정보를 버릴까요?", isPresented: $confirmDiscard) {
                 Button("계속 작성", role: .cancel) {}
+                Button("변경 사항 버리기", role: .destructive) { dismiss() }
             }
             .alert("이용권을 저장하지 못했어요", isPresented: Binding(
                 get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }
