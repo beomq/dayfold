@@ -20,9 +20,15 @@ struct CalendarSelectionView: View {
             .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
     }
 
+    private var unreachable: Set<String> {
+        DeviceCalendars.unreachable(selected, found: status == .fullAccess ? Set(calendars.map(\.calendarIdentifier)) : nil)
+    }
+
     var body: some View {
         List {
             if status == .fullAccess {
+                unreachableSection("찾을 수 없는 캘린더 \(unreachable.count)개", action: "선택에서 빼기",
+                                   note: "아이폰에서 지웠거나 계정 연결이 끊긴 캘린더예요. 빼도 아이폰의 캘린더는 그대로 있어요. 다시 나타나면 새로 골라 주세요.")
                 if calendars.isEmpty {
                     Section {
                         ContentUnavailableView("표시할 캘린더가 없어요", systemImage: "calendar",
@@ -70,6 +76,8 @@ struct CalendarSelectionView: View {
                 } footer: {
                     Text("기존 일정을 읽으려면 iOS 권한 창에서 ‘전체 접근’을 허용해야 해요. Dayfold는 선택한 캘린더의 일정을 읽기만 해요.")
                 }
+                unreachableSection("선택해 둔 캘린더 \(unreachable.count)개", action: "캘린더 연결 끝내기",
+                                   note: "접근을 허용하지 않아 읽지 못하고 있어요. 연결을 끝내면 Dayfold에 저장한 일정만 표시하고, 아이폰의 캘린더는 그대로 있어요.")
             }
             if let errorMessage {
                 Section { Text(errorMessage).foregroundStyle(.red) }
@@ -98,20 +106,37 @@ struct CalendarSelectionView: View {
         return "iPhone 설정 → 캘린더 → 계정에서 Google 계정을 추가하고 ‘캘린더’를 켜세요. 이 화면으로 돌아와 표시할 캘린더를 선택하세요."
     }
 
+    // Nothing is removed by itself: an account can come back.
+    @ViewBuilder private func unreachableSection(_ title: String, action: String, note: String) -> some View {
+        if !unreachable.isEmpty {
+            Section {
+                Label(title, systemImage: "calendar.badge.exclamationmark")
+                Button(action) { save(selected.subtracting(unreachable)) }
+                    .accessibilityIdentifier("removeUnreachableCalendars")
+            } footer: {
+                Text(note)
+            }
+        }
+    }
+
     private func selection(for identifier: String) -> Binding<Bool> {
         Binding {
             selected.contains(identifier)
         } set: { isEnabled in
             var updated = selected
             if isEnabled { updated.insert(identifier) } else { updated.remove(identifier) }
-            guard DeviceCalendars.saveSelection(updated) else {
-                errorMessage = "캘린더 선택을 저장하지 못했어요. 앱의 공유 저장소 설정을 확인해 주세요."
-                return
-            }
-            errorMessage = nil
-            selected = updated
-            onChange()
+            save(updated)
         }
+    }
+
+    private func save(_ updated: Set<String>) {
+        guard DeviceCalendars.saveSelection(updated) else {
+            errorMessage = "캘린더 선택을 저장하지 못했어요. 앱의 공유 저장소 설정을 확인해 주세요."
+            return
+        }
+        errorMessage = nil
+        selected = updated
+        onChange()
     }
 
     private func refresh() {

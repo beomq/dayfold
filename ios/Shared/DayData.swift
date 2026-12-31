@@ -105,6 +105,11 @@ private struct DayDataError: LocalizedError {
     var errorDescription: String? { message }
 }
 
+/// A file saved by a later Dayfold. Only an app update helps, reading it again does not.
+struct NewerFormatError: LocalizedError {
+    let errorDescription: String?
+}
+
 private struct StoreHeader: Decodable { let version: Int }
 private struct LegacyCalendar: Codable {
     let version: Int
@@ -301,7 +306,7 @@ struct DayStore {
                 switch try decoder.decode(StoreHeader.self, from: data).version {
                 case 1: self = .legacy(try decoder.decode(LegacyCalendar.self, from: data))
                 case 2: self = .current(try decoder.decode(StoredCalendar.self, from: data))
-                default: throw DayDataError("이 버전의 일정 파일을 열 수 없습니다. 앱을 업데이트해 주세요.")
+                default: throw NewerFormatError(errorDescription: "이 버전의 일정 파일을 열 수 없습니다. 앱을 업데이트해 주세요.")
                 }
             } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
                 return nil

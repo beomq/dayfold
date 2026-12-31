@@ -35,6 +35,242 @@ final class AdaptiveHomeTests: XCTestCase {
         XCTAssertTrue(refresh.activate(unlocked: true, calendarAccess: true, calendarsSelected: false).readLocal)
     }
 
+    func testDismissingFailedEventReadDoesNotMakeAnEmptyDayUntilRetrySucceeds() throws {
+        let files = FileManager.default
+        let directory = files.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try files.createDirectory(at: directory, withIntermediateDirectories: false)
+        defer { try? files.removeItem(at: directory) }
+        let events = directory.appendingPathComponent("events.json")
+        let journal = directory.appendingPathComponent("journal.json")
+        let damaged = Data("{".utf8)
+        try damaged.write(to: events)
+        var home = HomeRefreshState()
+        home.reloadEvents { try DayStore.load(from: events) }
+        home.reloadJournal { try JournalStore.snapshot(at: journal) }
+        XCTAssertTrue(home.showsReadAlert)
+        home.dismissReadAlert()
+
+        XCTAssertFalse(home.showsReadAlert)
+        XCTAssertEqual(home.failedSources, [.events])
+        XCTAssertEqual(home.agendaState(queryLoaded: true, loadedSelection: nil, selectedIDs: []), .localFailure)
+        XCTAssertEqual(home.agendaState(queryLoaded: false, loadedSelection: nil, selectedIDs: []), .localFailure)
+        XCTAssertFalse(files.fileExists(atPath: journal.path))
+        XCTAssertThrowsError(try DayStore.save([], to: events, replacing: home.localEvents))
+        home.reloadEvents { try DayStore.load(from: events) }
+        XCTAssertEqual(home.failedSources, [.events])
+        XCTAssertEqual(try Data(contentsOf: events), damaged)
+        home.dismissReadAlert()
+
+        let empty = Data(#"{"version":2,"events":[]}"#.utf8)
+        try empty.write(to: events)
+        home.reloadEvents { try DayStore.load(from: events) }
+        XCTAssertEqual(try Data(contentsOf: events), empty)
+        XCTAssertTrue(home.failedSources.isEmpty)
+        XCTAssertFalse(home.showsReadAlert)
+        XCTAssertTrue(home.localEvents.isEmpty)
+        XCTAssertEqual(home.agendaState(queryLoaded: false, loadedSelection: nil, selectedIDs: []), .loading)
+        XCTAssertEqual(home.agendaState(queryLoaded: true, loadedSelection: nil, selectedIDs: []), .complete)
+
+        let selected: Set<String> = ["work", "home"]
+        XCTAssertEqual(home.agendaState(queryLoaded: false, loadedSelection: selected, selectedIDs: selected), .loading)
+        XCTAssertEqual(home.agendaState(queryLoaded: true, loadedSelection: nil, selectedIDs: selected), .partial)
+        XCTAssertEqual(home.agendaState(queryLoaded: true, loadedSelection: ["work"], selectedIDs: selected), .partial)
+        XCTAssertEqual(home.agendaState(queryLoaded: true, loadedSelection: ["work", "old"], selectedIDs: selected), .partial)
+        XCTAssertEqual(home.agendaState(queryLoaded: true, loadedSelection: selected, selectedIDs: selected), .complete)
+    }
+
+    func testFailedRefreshKeepsLastGoodRowsAndRetriesOnlyTheRepairedSource() throws {
+        let files = FileManager.default
+        let directory = files.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try files.createDirectory(at: directory, withIntermediateDirectories: false)
+        defer { try? files.removeItem(at: directory) }
+        let events = directory.appendingPathComponent("events.json")
+        let journal = directory.appendingPathComponent("journal.json")
+        let day = try XCTUnwrap(ISO8601DateFormatter().date(from: "2027-01-06T14:20:00+09:00"))
+        let meeting = DayEvent(id: UUID().uuidString, title: "회의", category: .work, start: day,
+                               end: day.addingTimeInterval(1800), allDay: false, location: "", notes: "")
+        try DayStore.save([meeting], to: events)
+        var home = HomeRefreshState()
+        home.reloadEvents { try DayStore.load(from: events) }
+        var updated = meeting
+        updated.title = "변경된 회의"
+        try DayStore.save([updated], to: events, replacing: [meeting])
+        let savedEvents = try Data(contentsOf: events)
+        try Data("{".utf8).write(to: events)
+        home.reloadEvents { try DayStore.load(from: events) }
+        let memo = JournalEntry(day: day, note: "메모", createdAt: day)
+        _ = try JournalStore.save(memo, replacing: nil, at: journal)
+        let savedJournal = try Data(contentsOf: journal)
+        home.reloadJournal { try JournalStore.snapshot(at: journal) }
+        XCTAssertEqual(home.localEvents, [meeting])
+        XCTAssertFalse(home.localEventsLoaded)
+        XCTAssertEqual(home.journalEntries, [memo])
+        XCTAssertEqual(home.failedSources, [.events])
+
+        try Data().write(to: journal)
+        home.reloadJournal { try JournalStore.snapshot(at: journal) }
+        home.dismissReadAlert()
+        XCTAssertEqual(home.failedSources, [.events, .journal])
+        XCTAssertEqual(home.journalEntries, [memo])
+        try savedEvents.write(to: events)
+        home.reloadEvents { try DayStore.load(from: events) }
+        XCTAssertEqual(home.localEvents, [updated])
+        XCTAssertTrue(home.localEventsLoaded)
+        XCTAssertEqual(home.failedSources, [.journal])
+        XCTAssertEqual(home.agendaState(queryLoaded: true, loadedSelection: nil, selectedIDs: []), .localFailure)
+        XCTAssertEqual(try Data(contentsOf: journal), Data())
+
+        try savedJournal.write(to: journal)
+        home.reloadJournal { try JournalStore.snapshot(at: journal) }
+        XCTAssertEqual(home.agendaState(queryLoaded: true, loadedSelection: nil, selectedIDs: []), .complete)
+        XCTAssertEqual(home.localEvents, [updated])
+        XCTAssertEqual(home.journalEntries, [memo])
+        XCTAssertEqual(try Data(contentsOf: events), savedEvents)
+        XCTAssertEqual(try Data(contentsOf: journal), savedJournal)
+    }
+
+    func testReadNoticeKeepsDamageAndANewerFormatApart() throws {
+        let files = FileManager.default
+        let directory = files.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try files.createDirectory(at: directory, withIntermediateDirectories: false)
+        defer { try? files.removeItem(at: directory) }
+        let events = directory.appendingPathComponent("events.json")
+        let journal = directory.appendingPathComponent("journal.json")
+        let damaged = Data("{".utf8), newerEvents = Data(#"{"version":3,"events":[]}"#.utf8)
+        let newerJournal = Data(#"{"version":7,"entries":[]}"#.utf8)
+        var home = HomeRefreshState()
+        func read(_ eventData: Data, _ journalData: Data) throws -> HomeRefreshState.ReadNotice {
+            try eventData.write(to: events)
+            try journalData.write(to: journal)
+            home.reloadEvents { try DayStore.load(from: events) }
+            home.reloadJournal { try JournalStore.snapshot(at: journal) }
+            XCTAssertEqual(try Data(contentsOf: events), eventData)
+            XCTAssertEqual(try Data(contentsOf: journal), journalData)
+            return try XCTUnwrap(home.readNotice())
+        }
+        let title = "저장한 일정과 생활 기록을 읽지 못했어요", untouched = "저장된 파일은 그대로 있어요."
+        let update = "더 새로운 Dayfold에서 저장했어요. 앱을 업데이트해야 볼 수 있어요."
+
+        XCTAssertEqual(try read(damaged, damaged), .init(title: title, details: [untouched], retries: [.events, .journal]))
+        XCTAssertEqual(try read(newerEvents, newerJournal), .init(title: title, details: [update, untouched], retries: []))
+        XCTAssertEqual(try read(newerEvents, damaged), .init(
+            title: title, details: ["일정은 " + update, "생활 기록은 저장된 내용을 확인하지 못했어요.", untouched], retries: [.journal]))
+        XCTAssertEqual(try read(damaged, newerJournal), .init(
+            title: title, details: ["생활 기록은 " + update, "일정은 저장된 내용을 확인하지 못했어요.", untouched], retries: [.events]))
+
+        // Missing device calendars stay visible next to an unread file.
+        XCTAssertEqual(home.agendaState(queryLoaded: true, loadedSelection: nil, selectedIDs: ["work"]), .localFailure)
+        XCTAssertTrue(home.missesCalendars(queryLoaded: true, loadedSelection: nil, selectedIDs: ["work"]))
+        XCTAssertFalse(home.missesCalendars(queryLoaded: false, loadedSelection: nil, selectedIDs: ["work"]))
+        XCTAssertFalse(home.missesCalendars(queryLoaded: true, loadedSelection: nil, selectedIDs: []))
+    }
+
+    func testReadNoticeMentionsOldRowsOnlyWhereThereAreSome() throws {
+        struct Unreadable: Error {}
+        let calendar = Calendar.current
+        let noon = try XCTUnwrap(calendar.date(from: DateComponents(year: 2027, month: 1, day: 6, hour: 12)))
+        let today = try XCTUnwrap(calendar.dateInterval(of: .day, for: noon))
+        let tomorrow = try XCTUnwrap(calendar.dateInterval(of: .day, for: today.end))
+        let meeting = DayEvent(id: UUID().uuidString, title: "회의", category: .work, start: noon,
+                               end: noon.addingTimeInterval(1800), allDay: false, location: "", notes: "")
+        var home = HomeRefreshState()
+        home.reloadEvents { [meeting] }
+        XCTAssertNil(home.readNotice(showing: [.events]))
+        home.reloadEvents { throw Unreadable() }
+
+        XCTAssertTrue(home.hasEvents(in: today))
+        XCTAssertFalse(home.hasEvents(in: today, hiding: [.work]))
+        XCTAssertFalse(home.hasEvents(in: tomorrow))
+        let untouched = "저장된 파일은 그대로 있어요."
+        XCTAssertEqual(home.readNotice(showing: [.events])?.details, [untouched, "마지막으로 읽은 일정을 표시하고 있어요."])
+        XCTAssertEqual(home.readNotice(showing: [.journal])?.details, [untouched], "The journal was not what failed")
+        XCTAssertEqual(home.readNotice()?.details, [untouched])
+    }
+
+    func testSuccessfulSaveEndsTheReadFailure() throws {
+        let files = FileManager.default
+        let directory = files.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try files.createDirectory(at: directory, withIntermediateDirectories: false)
+        defer { try? files.removeItem(at: directory) }
+        let events = directory.appendingPathComponent("events.json")
+        try Data("{".utf8).write(to: events)
+        var home = HomeRefreshState()
+        home.reloadJournal { ([], RoutineState(), []) }
+        home.reloadEvents { try DayStore.load(from: events) }
+        XCTAssertNotNil(home.readNotice())
+
+        try Data(#"{"version":2,"events":[]}"#.utf8).write(to: events)
+        let start = Date(timeIntervalSinceReferenceDate: 0)
+        let meeting = DayEvent(id: UUID().uuidString, title: "회의", category: .work, start: start,
+                               end: start.addingTimeInterval(1800), allDay: false, location: "", notes: "")
+        try DayStore.save([meeting], to: events, replacing: [])
+        home.savedEvents([meeting])
+        XCTAssertNil(home.readNotice())
+        XCTAssertFalse(home.showsReadAlert)
+        XCTAssertEqual(home.localEvents, [meeting])
+        XCTAssertEqual(home.agendaState(queryLoaded: true, loadedSelection: nil, selectedIDs: []), .complete)
+    }
+
+    func testChosenCalendarsOutOfReachCanBeTakenOutOfTheSelection() {
+        let selected: Set<String> = ["home", "old"]
+        XCTAssertEqual(DeviceCalendars.unreachable(selected, found: ["home", "work"]), ["old"])
+        XCTAssertEqual(DeviceCalendars.unreachable(selected, found: nil), selected, "Nothing can be read without access")
+        XCTAssertTrue(DeviceCalendars.unreachable(["home"], found: ["home"]).isEmpty)
+        XCTAssertTrue(DeviceCalendars.unreachable([], found: nil).isEmpty)
+
+        var home = HomeRefreshState()
+        home.reloadEvents { [] }
+        home.reloadJournal { ([], RoutineState(), []) }
+        XCTAssertEqual(home.agendaState(queryLoaded: true, loadedSelection: nil, selectedIDs: selected), .partial)
+        let left = selected.subtracting(DeviceCalendars.unreachable(selected, found: ["home"]))
+        XCTAssertEqual(home.agendaState(queryLoaded: true, loadedSelection: left, selectedIDs: left), .complete)
+        let none = selected.subtracting(DeviceCalendars.unreachable(selected, found: nil))
+        XCTAssertEqual(home.agendaState(queryLoaded: true, loadedSelection: nil, selectedIDs: none), .complete)
+    }
+
+    func testComingBackKeepsTheLastCalendarResultUntilTheNewOneIsThere() throws {
+        let calendar = Calendar.current
+        let january = try XCTUnwrap(calendar.date(from: DateComponents(year: 2027, month: 1, day: 1)))
+        let february = try XCTUnwrap(calendar.date(from: DateComponents(year: 2027, month: 2, day: 1)))
+        let selected: Set<String> = ["work", "home"]
+        let before = CalendarQuery(startOfMonth: january, revision: 0), again = CalendarQuery(startOfMonth: january, revision: 1)
+        var home = HomeRefreshState()
+        home.reloadEvents { [] }
+        home.reloadJournal { ([], RoutineState(), []) }
+        func state(_ query: CalendarQuery, after loaded: CalendarQuery?, complete: Set<String>?,
+                   selectedIDs: Set<String>) -> HomeRefreshState.AgendaState {
+            home.agendaState(queryLoaded: query.canShow(loaded, readFor: selected, selectedIDs: selectedIDs),
+                             loadedSelection: complete, selectedIDs: selectedIDs)
+        }
+        XCTAssertEqual(state(before, after: nil, complete: nil, selectedIDs: selected), .loading, "The first read")
+        XCTAssertEqual(state(before, after: before, complete: selected, selectedIDs: selected), .complete)
+        XCTAssertEqual(state(again, after: before, complete: selected, selectedIDs: selected), .complete)
+        XCTAssertEqual(state(again, after: before, complete: nil, selectedIDs: selected), .partial, "A failure is not forgotten either")
+        XCTAssertEqual(state(CalendarQuery(startOfMonth: february, revision: 1), after: before, complete: selected,
+                             selectedIDs: selected), .loading, "Another month")
+        XCTAssertEqual(state(again, after: before, complete: selected, selectedIDs: ["work"]), .loading, "Other calendars")
+    }
+
+    func testAnEventIsOnlyGoneIfTheFileWasRead() {
+        struct Unreadable: Error {}
+        let start = Date(timeIntervalSinceReferenceDate: 0)
+        let run = DayEvent(id: "run", title: "달리기", category: .exercise, start: start,
+                           end: start.addingTimeInterval(1800), allDay: false, location: "", notes: "")
+        var home = HomeRefreshState()
+        home.reloadEvents { throw Unreadable() }
+        XCTAssertEqual(home.openedEvent("run"), .unread)
+        XCTAssertFalse(home.knowsWorkouts, "No workout was read, which is not the same as none")
+        home.reloadEvents { [run] }
+        XCTAssertEqual(home.openedEvent("run"), .found(run))
+        XCTAssertEqual(home.openedEvent("walk"), .gone)
+        home.reloadEvents { throw Unreadable() }
+        XCTAssertEqual(home.openedEvent("walk"), .unread)
+        XCTAssertTrue(home.knowsWorkouts)
+        home.reloadEvents { [] }
+        XCTAssertEqual(home.openedEvent("run"), .gone)
+        XCTAssertTrue(home.knowsWorkouts)
+    }
+
     @MainActor
     func testFoldingKeepsActiveNoteAndInsertionPoint() async throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)

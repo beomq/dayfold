@@ -16,6 +16,11 @@ enum DeviceCalendars {
         return true
     }
 
+    /// Chosen calendars that can't be shown, given those on this device. Without access that is every one of them.
+    static func unreachable(_ selected: Set<String>, found: Set<String>?) -> Set<String> {
+        selected.subtracting(found ?? [])
+    }
+
     static func events(from start: Date, to end: Date) -> [DayEvent] {
         snapshot(from: start, to: end).events
     }
