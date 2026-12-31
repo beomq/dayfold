@@ -16,7 +16,7 @@ import { markCalendarDate, renderCalendarView } from './calendar-views.js';
 import { editEvent } from './event-dialog.js';
 import { GoogleCalendar } from './google-calendar.js';
 import { icon } from './icons.js';
-import { showConnections, showSearch } from './panels.js';
+import { showConnections, showExport, showSearch } from './panels.js';
 
 const categories = [
   { id: 'work', label: '회사 일', icon: 'briefcase', color: '#6d85d8', tint: '#e9edfc', ink: '#415897' },
@@ -422,30 +422,25 @@ function openSearch() {
   showSearch({ events: allEvents(), categories, onSelect: openEvent });
 }
 
-function downloadForIPhone() {
+function openExport() {
   closeDrawer();
+  showExport({ readCalendar: exportPersonalCalendar, onDownload: downloadForIPhone });
+}
+
+function downloadForIPhone(json) {
+  const link = document.createElement('a');
+  link.download = 'dayfold-events-' + dateKey(today()) + '.json';
+  const file = new Blob([json], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(file);
   try {
-    const calendar = exportPersonalCalendar();
-    if (!calendar.events.length) {
-      notice('내보낼 개인 일정이 없습니다. 새 일정을 등록한 뒤 다시 시도해 주세요.');
-      return;
-    }
-    const file = new Blob([JSON.stringify(calendar, null, 2)], { type: 'application/json;charset=utf-8' });
-    const url = URL.createObjectURL(file);
-    const link = document.createElement('a');
     link.href = url;
-    link.download = 'dayfold-events-' + dateKey(today()) + '.json';
-    try {
-      document.body.append(link);
-      link.click();
-    } finally {
-      link.remove();
-      // Give Safari time to start the download before releasing its source.
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    }
-    notice('개인 일정 ' + calendar.events.length + '개를 파일로 내보냅니다. 아이폰 Dayfold에서 이 파일을 가져오세요.', 7000);
-  } catch (error) {
-    notice('일정을 내보내지 못했습니다. ' + error.message, 7000);
+    document.body.append(link);
+    link.click();
+    return link.download;
+  } finally {
+    link.remove();
+    // Give Safari time to start the download before releasing its source.
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }
 }
 
@@ -542,7 +537,7 @@ $('#nav-calendar').onclick = () => {
   navigate(anchor, lastCalendarView);
 };
 $('#nav-connect').onclick = openConnections;
-$('#nav-export').onclick = downloadForIPhone;
+$('#nav-export').onclick = openExport;
 $('#search').onclick = openSearch;
 $('#menu-button').onclick = () => setDrawer(true);
 $('#drawer-shade').onclick = closeDrawer;

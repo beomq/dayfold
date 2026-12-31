@@ -68,6 +68,104 @@ function open(dialog) {
   dialog.showModal();
 }
 
+export function showExport({ readCalendar, onDownload }) {
+  const dialog = panel('dayfold-export-panel', '아이폰으로 내보내기', 'calendarDays');
+  if (!dialog) return;
+  const title = dialog.querySelector('.dfp-title');
+  title.tabIndex = -1;
+  title.autofocus = true;
+  const body = element('div', 'dfp-export-body');
+  const messages = element('div', 'dfp-export-messages');
+  const summary = element('div', 'dfp-export-summary');
+  summary.id = 'dayfold-export-summary';
+  summary.setAttribute('role', 'status');
+  summary.setAttribute('aria-atomic', 'true');
+  dialog.setAttribute('aria-describedby', summary.id);
+  const download = button('dfp-submit', 'JSON 파일 받기');
+  const guide = element('div', 'dfp-export-guide');
+  guide.append(
+    element('strong', null, '아이폰 Dayfold에서 가져오려면'),
+    element('p', null, '설정 → 웹 일정 가져오기에서 파일을 선택하세요.'),
+    element('p', null, 'ID가 같으면 기존\u00a0일정을 유지합니다.'),
+  );
+
+  const changed = '일정이 바뀌었습니다. 다시 확인하세요.';
+  const failed = '파일을 받지 못했습니다. 다시 시도하세요.';
+  const scope = (count, problem) => [
+    element('strong', null, `직접 만든 개인 일정 ${count}개`),
+    element('p', null, '전체 기간 · 숨긴 분류 포함'),
+    element('p', null, '장소와 메모도 파일에 담깁니다.'),
+    element('p', null, '예시와 Google\u00a0일정은 제외합니다.'),
+    problem
+      ? element('p', 'dfp-error', problem)
+      : element('p', null, '개인 파일이니 안전하게 보관하세요.'),
+  ];
+  const requested = filename => [
+    element('strong', null, '다운로드를 요청했습니다.'),
+    element('p', null, '브라우저 다운로드 목록을 확인하세요.'),
+    element('strong', 'dfp-export-file', filename),
+    element('p', null, '파일이 없으면 다운로드 차단 설정을 확인하고 다시 받으세요.'),
+  ];
+
+  // Invisible copies hold the tallest message's space, so the button stays put at any width or text size.
+  const spacers = element('div', 'dfp-export-spacers');
+  spacers.setAttribute('aria-hidden', 'true');
+  for (const lines of [scope(0), scope(0, changed), scope(0, failed), requested('dayfold-events-0000-00-00.json')]) {
+    const copy = element('div', 'dfp-export-summary');
+    copy.append(...lines);
+    spacers.append(copy);
+  }
+  messages.append(summary, spacers);
+  body.append(messages, download, guide);
+  dialog.append(body);
+
+  function unavailable(reason) {
+    summary.replaceChildren(element('p', null, reason));
+    spacers.hidden = download.hidden = guide.hidden = true;
+    if (dialog.open) dialog.querySelector('.dfp-close').focus();
+  }
+
+  let reviewed, total;
+  function review() {
+    let calendar;
+    try {
+      calendar = readCalendar();
+    } catch (error) {
+      // Damaged data arrives as a plain Error. Blocked or missing storage has another name.
+      const damaged = error instanceof Error && error.name === 'Error';
+      unavailable(damaged
+        ? '저장된 일정을 읽을 수 없습니다. 사이트 데이터를 지우지 마세요. 이전에 받은 JSON 파일이나 아이폰에 옮긴 일정이 있는지 먼저 확인하세요.'
+        : '일정에 접근할 수 없습니다. 브라우저에서 이 사이트의 데이터 저장을 허용한 뒤 다시 시도하세요.');
+      return false;
+    }
+    if (!calendar.events.length) {
+      unavailable('내보낼 개인 일정이 없습니다. 새 일정을 등록한 뒤 다시 시도해 주세요.');
+      return false;
+    }
+    // Recheck the exact export, not just the count: another tab can change a note.
+    const json = JSON.stringify(calendar, null, 2);
+    if (json === reviewed) return true;
+    total = calendar.events.length;
+    summary.replaceChildren(...scope(total, reviewed !== undefined && changed));
+    reviewed = json;
+    download.textContent = 'JSON 파일 받기';
+    return false;
+  }
+
+  download.addEventListener('click', () => {
+    if (!review()) return;
+    try {
+      const filename = onDownload(reviewed);
+      summary.replaceChildren(...requested(filename));
+    } catch {
+      summary.replaceChildren(...scope(total, failed));
+    }
+    download.textContent = 'JSON 파일 다시 받기';
+  });
+  review();
+  open(dialog);
+}
+
 export function showSearch({ events, categories, onSelect }) {
   const dialog = panel('dayfold-search-panel', '일정 검색', 'search');
   if (!dialog) return;
