@@ -11,15 +11,31 @@ extension Notification.Name {
 struct WorkoutReminder: Equatable {
     static let prefix = "dayfold.workout.checkin."
     private static let categoryID = "DAYFOLD_WORKOUT_CHECK_IN"
+    private static let titledKey = "titled"
     let eventID: String
     let end: Date
+    /// Present only while titles may appear on the lock screen.
+    let title: String?
     var identifier: String { Self.prefix + eventID }
+
+    /// The choice made in settings. Titles stay hidden until the person shows them.
+    static var hidesTitles: Bool { DayStore.defaults?.object(forKey: "hideLockTitles") as? Bool ?? true }
+
+    static func showsTitle(_ request: UNNotificationRequest) -> Bool {
+        request.content.userInfo[titledKey] as? Bool == true
+    }
+
+    // The title only changes the wording. The event and its end decide which reminder this is.
+    static func == (first: Self, second: Self) -> Bool {
+        first.eventID == second.eventID && first.end == second.end
+    }
 
     init?(_ event: DayEvent) {
         guard !event.external, event.category == .exercise, !event.allDay,
               event.checkInReminder == true, event.checkIn == nil else { return nil }
         eventID = event.id
         end = event.end
+        title = Self.hidesTitles ? nil : event.title
     }
 
     init?(request: UNNotificationRequest) {
@@ -29,6 +45,7 @@ struct WorkoutReminder: Equatable {
               let seconds = info["end"] as? Double, seconds.isFinite else { return nil }
         eventID = id
         end = Date(timeIntervalSinceReferenceDate: seconds)
+        title = nil
     }
 
     static var category: UNNotificationCategory {
@@ -52,14 +69,21 @@ struct WorkoutReminder: Equatable {
         return Array(sorted.prefix(free))
     }
 
+    /// Names the day and time it ended, so the question still fits when it is read the next day.
+    var question: String {
+        let parts = Calendar(identifier: .gregorian).dateComponents([.month, .day, .hour, .minute], from: end)
+        let time = String(format: "%d월 %d일 %02d:%02d", parts.month ?? 0, parts.day ?? 0, parts.hour ?? 0, parts.minute ?? 0)
+        return time + "에 끝난 " + (title.map { "‘" + $0 + "’ " } ?? "") + "운동은 어땠어요?"
+    }
+
     var request: UNNotificationRequest {
         let content = UNMutableNotificationContent()
-        content.title = "Dayfold"
-        content.body = "오늘의 운동은 어땠나요? 길게 눌러 스티커를 골라 주세요."
+        content.title = "운동 확인"
+        content.body = question
         content.categoryIdentifier = Self.categoryID
         content.threadIdentifier = Self.categoryID
         content.sound = .default
-        content.userInfo = ["eventID": eventID, "end": end.timeIntervalSinceReferenceDate]
+        content.userInfo = ["eventID": eventID, "end": end.timeIntervalSinceReferenceDate, Self.titledKey: title != nil]
 
         // Timed events represent instants. Travel and DST must not move their check-in.
         var calendar = Calendar(identifier: .gregorian)
@@ -103,13 +127,16 @@ struct WorkoutReminderChanges {
         }
         removePending = remove
         let existing = Dictionary(uniqueKeysWithValues: owned.compactMap(WorkoutReminder.init(request:)).map { ($0.eventID, $0) })
-        schedule = desired.filter { existing[$0.eventID] != $0 }
+        // The same reminder is replaced in place when its wording changes, for example after hiding titles.
+        let wording = Dictionary(uniqueKeysWithValues: owned.map { ($0.identifier, $0.content.body) })
+        schedule = desired.filter { existing[$0.eventID] != $0 || wording[$0.identifier] != $0.question }
 
         // Keep unanswered notifications for today. Clear deleted, moved and recorded workouts.
         let today = calendar.startOfDay(for: now)
         let current = Dictionary(uniqueKeysWithValues: events.compactMap(WorkoutReminder.init).map { ($0.eventID, $0) })
         removeDelivered = delivered.compactMap { request in
             guard request.identifier.hasPrefix(WorkoutReminder.prefix) else { return nil }
+            if WorkoutReminder.hidesTitles, WorkoutReminder.showsTitle(request) { return request.identifier }
             if allowed, let old = WorkoutReminder(request: request),
                old.end >= today, current[old.eventID] == old { return nil }
             return request.identifier
@@ -154,6 +181,7 @@ final class WorkoutNotifications: NSObject, UNUserNotificationCenterDelegate {
     private var refreshTask: Task<Void, Never>?
     private var lastSchedulingIssue: String?
     private var pendingOpenEventID: String?
+    private var hidTitles = WorkoutReminder.hidesTitles
 
     init(queue: ReminderQueue = UNUserNotificationCenter.current(),
          loadEvents: @escaping () throws -> [DayEvent] = { try DayStore.load(includingLinkedWorkouts: false) },
@@ -171,6 +199,24 @@ final class WorkoutNotifications: NSObject, UNUserNotificationCenterDelegate {
             let others = await center.notificationCategories().filter { $0.identifier != workout.identifier }
             center.setNotificationCategories(Set(others).union([workout]))
         }
+        watchTitleChoice()
+    }
+
+    /// Waiting reminders already hold their text, so hiding titles in settings has to rewrite them.
+    func watchTitleChoice() {
+        NotificationCenter.default.addObserver(self, selector: #selector(defaultsDidChange),
+                                               name: UserDefaults.didChangeNotification, object: nil)
+    }
+
+    // Defaults can change on any thread.
+    @objc nonisolated private func defaultsDidChange() {
+        Task { @MainActor [weak self] in self?.refreshAfterTitleChoice() }
+    }
+
+    private func refreshAfterTitleChoice() {
+        guard hidTitles != WorkoutReminder.hidesTitles else { return }
+        hidTitles.toggle()
+        refresh()
     }
 
     func requestPermission() async throws -> Bool {
