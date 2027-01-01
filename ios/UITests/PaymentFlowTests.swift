@@ -203,4 +203,183 @@ final class PaymentFlowTests: XCTestCase {
         XCTAssertEqual(journalRows(merchant: merchant).count, 1)
         XCTAssertFalse(skip.exists)
     }
+
+    private func openImport() {
+        app.launchEnvironment["DAYFOLD_UI_TEST_JOURNAL"] = UUID().uuidString
+        app.launchEnvironment["DAYFOLD_UI_TEST_EVENTS"] = UUID().uuidString
+        app.launch()
+        openPayments()
+        app.buttons["expenseInboxImport"].tap()
+        XCTAssertTrue(app.buttons["paymentImportReview"].waitForExistence(timeout: 5))
+    }
+
+    private func openPayments() {
+        let agenda = app.scrollViews["agendaPane"]
+        XCTAssertTrue(agenda.waitForExistence(timeout: 8))
+        let records = agenda.buttons["journalLibrary-all"]
+        reveal(records, in: agenda)
+        records.tap()
+        let catalog = element("recordCatalogList")
+        XCTAssertTrue(catalog.waitForExistence(timeout: 5))
+        let inbox = catalog.buttons["recordIndex-payments"]
+        reveal(inbox, in: catalog)
+        inbox.tap()
+        XCTAssertTrue(app.buttons["expenseInboxImport"].waitForExistence(timeout: 5))
+    }
+
+    /// Types at the end of the message, without the clipboard.
+    private func write(_ text: String) {
+        let field = element("paymentMessageText")
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.9)).tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        field.typeText(text)
+        app.buttons["paymentImportDismissKeyboard"].tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+    }
+
+    private func clock(_ date: Date) -> String {
+        String(message(merchant: "", paidAt: date).split(separator: "\n")[3])
+    }
+
+    @MainActor
+    func testUnreadMessageShowsTheReasonNextToItUntilTheTextChanges() {
+        openImport()
+        let review = app.buttons["paymentImportReview"]
+        let error = element("paymentImportError")
+        XCTAssertFalse(review.isEnabled)
+        XCTAssertTrue(element("paymentImportExample").exists)
+        write("Day Card 승인 12,500원 사용처: Cloud Tea")
+        review.tap()
+        XCTAssertTrue(error.waitForExistence(timeout: 5))
+        XCTAssertTrue(error.isHittable)
+        XCTAssertGreaterThanOrEqual(error.frame.minY, review.frame.maxY - 1)
+        XCTAssertLessThan(error.frame.minY - review.frame.maxY, 44, "안내가 확인 버튼에서 떨어져 있습니다.")
+
+        write(" " + clock(Date().addingTimeInterval(-120)))
+        waitForRemoval(error)
+        XCTAssertFalse(app.buttons["paymentImportSave"].exists)
+        review.tap()
+        let save = app.buttons["paymentImportSave"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "원문은 저장하지 않아요")).firstMatch.exists)
+        save.tap()
+        XCTAssertTrue(element("paymentImportResult").waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["paymentImportOpenEntry"].exists)
+        app.buttons["완료"].tap()
+        XCTAssertTrue(journalRows(merchant: "Cloud Tea").firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(journalRows(merchant: "Cloud Tea").count, 1)
+    }
+
+    /// Adds an appointment near now, so that a saved payment suggests linking it.
+    private func addLunch() {
+        app.launchEnvironment["DAYFOLD_UI_TEST_JOURNAL"] = UUID().uuidString
+        app.launchEnvironment["DAYFOLD_UI_TEST_EVENTS"] = UUID().uuidString
+        app.launch()
+        let agenda = app.scrollViews["agendaPane"]
+        XCTAssertTrue(agenda.waitForExistence(timeout: 8))
+        let add = app.buttons["agenda_add"]
+        reveal(add, in: agenda)
+        add.tap()
+        app.buttons["planEvent"].tap()
+        let title = app.textFields["eventTitle"]
+        XCTAssertTrue(title.waitForExistence(timeout: 8))
+        title.tap()
+        title.typeText("Lunch")
+        app.buttons["eventCategory"].tap()
+        app.buttons["개인 약속"].tap()
+        app.buttons["saveEvent"].tap()
+        waitForRemoval(title)
+    }
+
+    @MainActor
+    func testSavedResultIsInViewAtTheLargestText() {
+        addLunch()
+        app.terminate()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        openPayments()
+        let form = app.collectionViews.firstMatch
+        func press(_ id: String) {
+            let button = app.buttons[id]
+            reveal(button, in: form)
+            button.tap()
+        }
+        press("expenseInboxImport")
+        write("Day Card 승인 12,500원 " + clock(Date().addingTimeInterval(-300)) + " Cloud Tea")
+        press("paymentImportReview")
+        press("paymentImportSave")
+        let result = element("paymentImportResult")
+        XCTAssertTrue(result.waitForExistence(timeout: 6), "저장 결과가 화면 밖에 있습니다.")
+        XCTAssertTrue(result.isHittable)
+        XCTAssertEqual(result.label, "지출을 기록했어요")
+        // The suggestion makes the result longer than the screen.
+        reveal(element("paymentImportSuggestion"), in: form)
+    }
+
+    @MainActor
+    func testSavedPaymentOpensItsAppointmentChoiceInTheList() {
+        addLunch()
+        openPayments()
+        app.buttons["expenseInboxImport"].tap()
+        write("Day Card 승인 12,500원 " + clock(Date().addingTimeInterval(-300)) + " Cloud Tea")
+        app.buttons["paymentImportReview"].tap()
+        let save = app.buttons["paymentImportSave"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        save.tap()
+        let open = app.buttons["paymentImportOpenEntry"]
+        XCTAssertTrue(open.waitForExistence(timeout: 6))
+        open.tap()
+        waitForRemoval(open)
+        let row = journalRows(merchant: "Cloud Tea").firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        let id = String(row.identifier.dropFirst("journalEntry-".count))
+        XCTAssertTrue(app.buttons["expenseInboxLink-" + id].isHittable)
+        XCTAssertTrue(app.buttons["expenseInboxSkip-" + id].isHittable)
+        XCTAssertEqual(journalRows(merchant: "Cloud Tea").count, 1)
+    }
+
+    @MainActor
+    func testSamePaymentWrittenDifferentlyAsksBeforeSavingItAgain() {
+        openImport()
+        let paidAt = Date().addingTimeInterval(-120), short = clock(paidAt)
+        let year = Calendar(identifier: .gregorian).dateComponents(in: TimeZone(identifier: "Asia/Seoul")!, from: paidAt).year!
+        let review = app.buttons["paymentImportReview"], save = app.buttons["paymentImportSave"], alert = app.alerts.firstMatch
+        func preview(_ date: String) {
+            write("Day Card 승인 12,500원 " + date + " Cloud Tea")
+            review.tap()
+            XCTAssertTrue(save.waitForExistence(timeout: 5))
+        }
+        preview(short)
+        save.tap()
+        XCTAssertTrue(element("paymentImportResult").waitForExistence(timeout: 5))
+        app.buttons["완료"].tap()
+        let rows = journalRows(merchant: "Cloud Tea")
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
+
+        app.buttons["expenseInboxImport"].tap()
+        preview("\(year)/" + short)
+        save.tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        XCTAssertFalse(element("paymentImportResult").exists)
+        alert.buttons["취소"].tap()
+        waitForRemoval(alert)
+        save.tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons["기록한 내역 열기"].tap()
+        waitForRemoval(save)
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(rows.count, 1)
+
+        app.buttons["expenseInboxImport"].tap()
+        preview("\(year)/" + short)
+        save.tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons["그래도 따로 저장"].tap()
+        XCTAssertTrue(element("paymentImportResult").waitForExistence(timeout: 5))
+        XCTAssertEqual(element("paymentImportResult").label, "지출을 기록했어요")
+        app.buttons["완료"].tap()
+        XCTAssertTrue(rows.element(boundBy: 1).waitForExistence(timeout: 5))
+        XCTAssertEqual(rows.count, 2)
+    }
 }

@@ -8,13 +8,14 @@ struct ExpenseInbox: View {
     var localEventsLoaded = true
     let onSave: (JournalEntry, JournalEntry) throws -> Void
     let onOpen: (JournalEntry) -> Void
-    let onImport: () -> Void
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @State private var errorMessage: String?
     @State private var lookup: CalendarLookup?
     @State private var lookupSnapshot: DeviceCalendars.Snapshot?
+    @State private var importing = false
+    @State private var importedID: UUID?
 
     private struct CalendarLookup: Equatable {
         let entryID: UUID
@@ -31,31 +32,51 @@ struct ExpenseInbox: View {
             calendar.startOfDay(for: entry.day)
         }
         NavigationStack {
-            List {
-                Button(action: onImport) {
-                    Label("결제 문자 붙여넣기", systemImage: "doc.on.clipboard")
-                        .frame(minHeight: 36)
-                }
-                .accessibilityIdentifier("expenseInboxImport")
+            ScrollViewReader { proxy in
+                List {
+                    Section {
+                        Button { importing = true } label: {
+                            Label("결제 문자 붙여넣기", systemImage: "doc.on.clipboard")
+                                .frame(minHeight: 36)
+                        }
+                        .accessibilityIdentifier("expenseInboxImport")
+                    }
 
-                if byDay.isEmpty {
-                    ContentUnavailableView("아직 결제 내역이 없어요", systemImage: "creditcard",
-                                           description: Text("승인 문자를 붙여넣거나 생활 기록에서 지출을 추가하세요."))
-                    .listRowBackground(Color.clear)
-                } else {
-                    ForEach(byDay.keys.sorted(by: >), id: \.self) { day in
+                    if byDay.isEmpty {
+                        // On its own, so that its clear background does not cut the corners of the row above.
                         Section {
-                            ForEach((byDay[day] ?? []).sorted(by: latestFirst)) { entry in
-                                VStack(alignment: .leading, spacing: 4) {
-                                    JournalEntryRow(entry: entry, onOpen: onOpen)
-                                    if let payment = entry.payment, entry.eventID == nil, !payment.suggestionsDismissed {
-                                        reviewOptions(entry, paidAt: payment.paidAt)
+                            ContentUnavailableView("아직 결제 내역이 없어요", systemImage: "creditcard",
+                                                   description: Text("승인 문자를 붙여넣거나 생활 기록에서 지출을 추가하세요."))
+                            .listRowBackground(Color.clear)
+                        }
+                        .listSectionSpacing(16)
+                    } else {
+                        ForEach(byDay.keys.sorted(by: >), id: \.self) { day in
+                            Section {
+                                ForEach((byDay[day] ?? []).sorted(by: latestFirst)) { entry in
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        JournalEntryRow(entry: entry, onOpen: onOpen)
+                                        if let payment = entry.payment, entry.eventID == nil, !payment.suggestionsDismissed {
+                                            reviewOptions(entry, paidAt: payment.paidAt)
+                                        }
                                     }
                                 }
+                            } header: {
+                                Text(day.formatted(.dateTime.locale(Locale(identifier: "ko_KR")).year().month().day().weekday()))
                             }
-                        } header: {
-                            Text(day.formatted(.dateTime.locale(Locale(identifier: "ko_KR")).year().month().day().weekday()))
                         }
+                    }
+                }
+                .sheet(isPresented: $importing, onDismiss: {
+                    guard let id = importedID else { return }
+                    importedID = nil
+                    withAnimation { proxy.scrollTo(id, anchor: .center) }
+                }) {
+                    NavigationStack {
+                        PaymentImportView(onOpenPayment: { id in
+                            importedID = id
+                            importing = false
+                        })
                     }
                 }
             }
@@ -149,7 +170,7 @@ struct ExpenseInbox: View {
         } else if hasDeviceCalendars && !hasWindow {
             if currentLookup {
                 if lookupSnapshot == nil {
-                    ProgressView("주변 약속 확인 중").font(.footnote)
+                    ProgressView("결제 전후 30분 확인 중").font(.footnote)
                 } else if lookupSnapshot?.isComplete == false {
                     Text("설정에서 연결된 캘린더를 확인해 주세요.").font(.footnote).foregroundStyle(.secondary)
                 } else if candidates.isEmpty {
@@ -161,7 +182,7 @@ struct ExpenseInbox: View {
                     lookupSnapshot = nil
                     lookup = request
                 } label: {
-                    Label("주변 약속 찾기", systemImage: "calendar.badge.clock")
+                    Label("결제 전후 30분 약속 찾기", systemImage: "calendar.badge.clock")
                         .font(.footnote).frame(minHeight: 44)
                 }
                 .buttonStyle(.borderless)
