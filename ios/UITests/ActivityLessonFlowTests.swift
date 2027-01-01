@@ -227,12 +227,14 @@ final class ActivityLessonFlowTests: XCTestCase {
         let total = element("journalExpenseTotal")
         XCTAssertTrue(total.waitForExistence(timeout: 5))
         XCTAssertEqual(total.label, "540,000원")
-        let original = app.buttons["journalEntry-" + expenseID]
+        // The home screen behind the archive lists the expenses of today as well.
+        let entries = archive.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "journalEntry-"))
+        let original = archive.buttons["journalEntry-" + expenseID]
         for _ in 0..<5 where !original.isHittable { archive.swipeUp() }
         XCTAssertTrue(original.waitForExistence(timeout: 5))
         XCTAssertTrue(original.label.contains("450,000원"))
-        XCTAssertEqual(buttons(prefix: "journalEntry-", containing: "90,000원").count, 1)
-        XCTAssertEqual(buttons(prefix: "journalEntry-").count, 2,
+        XCTAssertEqual(entries.matching(NSPredicate(format: "label CONTAINS %@", "90,000원")).count, 1)
+        XCTAssertEqual(entries.count, 2,
                        "기존 지출 연결은 새 지출을 추가하지 않고, 새 결제만 한 건 추가합니다.")
     }
 
