@@ -50,6 +50,7 @@ final class RoutineFlowTests: XCTestCase {
         name.tap()
         name.typeText(title)
         app.buttons["routineDismissKeyboard"].tap()
+        waitForRemoval(app.keyboards.firstMatch)
     }
 
     private func enable(_ toggle: XCUIElement) {
@@ -171,6 +172,34 @@ final class RoutineFlowTests: XCTestCase {
         delete.tap()
         app.buttons["삭제"].tap()
         waitForRemoval(app.buttons["journalSave"])
+    }
+
+    func testOpeningAWidgetKeepsAnUnsavedReadingNote() throws {
+        app.launchEnvironment["DAYFOLD_UI_TEST_JOURNAL"] = UUID().uuidString
+        app.launchEnvironment["DAYFOLD_UI_TEST_EVENTS"] = UUID().uuidString
+        try startRoutine("Reading")
+        enable(app.switches["routineReading"])
+        saveRoutine()
+        let check = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "routineCheck-")).firstMatch
+        reveal(check, in: agenda)
+        check.tap()
+        let page = app.textFields["routineReadingPage"]
+        XCTAssertTrue(page.waitForExistence(timeout: 5))
+        page.tap()
+        page.typeText("31")
+
+        // The medium widget opens this address.
+        XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: "dayfold://add")))
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let openButton = springboard.buttons.matching(NSPredicate(format: "label IN %@", ["Open", "열기"])).firstMatch
+        if openButton.waitForExistence(timeout: 2) { openButton.tap() }
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5))
+        XCTAssertFalse(app.textFields["eventTitle"].waitForExistence(timeout: 3))
+        XCTAssertEqual(page.value as? String, "31")
+
+        // What the widget asked for follows once the note is saved.
+        app.buttons["routineReadingSave"].tap()
+        XCTAssertTrue(app.textFields["eventTitle"].waitForExistence(timeout: 5))
     }
 
     func testTimedWeekdayRoutineSkipsSaturdayAndCanBeArchivedThere() throws {
