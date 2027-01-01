@@ -731,4 +731,49 @@ final class RoleCalendarFlowTests: XCTestCase {
         reveal(event, in: agenda)
         XCTAssertTrue(event.label.contains("08:45 – 09:00"), "선택한 날짜의 오전 9시에 끝나는 15분 운동이어야 합니다. " + event.label)
     }
+
+    func testReadingStartsWithTheCheckAndNamesTheRecordRow() {
+        choose("reading")
+        let reading = app.scrollViews["roleReadingCalendar"]
+        let check = app.buttons["readingQuickCheck"], add = app.buttons["readingAddDetail"]
+        reveal(add, in: reading)
+        XCTAssertEqual(check.frame.height, add.frame.height, accuracy: 1)
+        add.tap()
+        fill(app.textFields["journalSubject"], text: "Quiet book", dismiss: "journalDismissKeyboard")
+        app.buttons["journalSave"].tap()
+        let row = reading.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "Quiet book", "독서 기록 보기")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        reveal(row, in: reading)
+        row.tap()
+        XCTAssertTrue(app.buttons["journalSave"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testReadingCheckStaysInPlaceAtTheLargestText() {
+        app.terminate()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        XCTAssertTrue(app.scrollViews["agendaPane"].waitForExistence(timeout: 8))
+        choose("reading")
+        let check = app.buttons["readingQuickCheck"]
+        reveal(check, in: app.scrollViews["roleReadingCalendar"])
+        let place = check.frame.minY
+        for state in ["읽음", "미기록"] {
+            check.tap()
+            expect(check, NSPredicate(format: "value == %@", state))
+            XCTAssertEqual(check.frame.minY, place, accuracy: 1, "표시를 바꾸자 버튼이 움직였습니다. \(state)")
+        }
+    }
+
+    func testSettingsShowTheCalendarConnection() {
+        if !app.buttons["openSettings"].exists {
+            let more = app.buttons["agendaMore"]
+            reveal(more, in: app.scrollViews["agendaPane"], towardTop: true)
+            more.tap()
+        }
+        app.buttons["openSettings"].tap()
+        let row = app.buttons["아이폰 캘린더 연결"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        expect(row, NSPredicate(format: "value != nil AND value != ''"))
+    }
 }

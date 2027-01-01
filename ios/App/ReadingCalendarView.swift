@@ -1,5 +1,16 @@
 import SwiftUI
 
+extension ReadingCalendarRow {
+    /// Says what a tap opens. Two rows can carry the same book: a plan and a separate record.
+    func detail(opens: Bool) -> String {
+        let state = check?.activityStatusText ?? (isRead ? "읽음" : "예정")
+        let lead: [String?] = entry != nil ? ["독서 기록 보기", isRead ? nil : state]
+            : [opens ? "독서 루틴 완료하기" : state]
+        return (lead + [entry?.page.map { "\($0)쪽" }, routine?.timeMinutes.map(routineTimeText)])
+            .compactMap { $0 }.joined(separator: " · ")
+    }
+}
+
 struct ReadingCalendarView: View {
     let entries: [JournalEntry]
     let routines: RoutineState
@@ -12,7 +23,10 @@ struct ReadingCalendarView: View {
 
     @State private var errorMessage: String?
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.colorScheme) private var colorScheme
     private let accent = Color.teal
+    private var ink: Color { accent.calendarMark(onDark: colorScheme == .dark) }
+    private let quiet = Color.primary.opacity(0.76)
 
     var body: some View {
         let calendar = agendaCalendar
@@ -27,10 +41,11 @@ struct ReadingCalendarView: View {
             VStack(alignment: .leading, spacing: 14) {
                 RoleMonthGrid(day: $day, accent: accent, completed: month.completed, planned: month.planned,
                               completionSymbol: "bookmark.fill")
-                if !month.completed.isEmpty {
-                    Label("이달에 \(month.completed.count)일 읽었어요", systemImage: "book.pages")
-                        .font(.subheadline.weight(.medium)).foregroundStyle(accent)
-                }
+                // Keeps its place in an unread month, so the first check does not push the button away.
+                Label("이달에 \(month.completed.count)일 읽었어요", systemImage: "book.pages")
+                    .font(.subheadline.weight(.medium)).foregroundStyle(accent)
+                    .opacity(month.completed.isEmpty ? 0 : 1)
+                    .accessibilityHidden(month.completed.isEmpty)
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .padding(.vertical, 8)
@@ -45,9 +60,13 @@ struct ReadingCalendarView: View {
                         if let mark { onOpen(mark) } else { onAdd(day) }
                     } label: {
                         Label("책·메모 남기기", systemImage: "square.and.pencil")
-                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .padding(.horizontal, 14)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .foregroundStyle(ink)
+                            .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(ink) }
+                            .contentShape(Rectangle())
                     }
-                    .buttonStyle(.bordered).tint(accent)
+                    .buttonStyle(.plain)
                     .accessibilityIdentifier("readingAddDetail")
                 }
                 let detailed = rows.filter { $0.entry?.isPlainReadingMark != true }
@@ -89,16 +108,30 @@ struct ReadingCalendarView: View {
                 errorMessage = error.localizedDescription
             }
         } label: {
-            HStack(spacing: 8) {
-                Image(systemName: hasRead ? "checkmark.circle.fill" : "circle")
-                Text(calendar.isDateInToday(day) ? "오늘 읽음" : "이날 읽음").fontWeight(.semibold)
-                Spacer()
-                if mark != nil { Text("체크 취소").font(.caption) }
+            let paper = Color(uiColor: .systemBackground)
+            let icon = Image(systemName: hasRead ? "checkmark.circle.fill" : "circle").foregroundStyle(hasRead ? ink : paper)
+            let title = Text(calendar.isDateInToday(day) ? "오늘 읽음" : "이날 읽음").fontWeight(.semibold)
+                .foregroundStyle(hasRead ? Color.primary : paper)
+            let cancel = Text("체크 취소").font(.subheadline).foregroundStyle(quiet)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    icon
+                    title
+                    Spacer(minLength: 8)
+                    if mark != nil { cancel }
+                }
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    icon
+                    VStack(alignment: .leading, spacing: 2) {
+                        title
+                        if mark != nil { cancel }
+                    }
+                    Spacer(minLength: 0)
+                }
             }
             .padding(.horizontal, 14)
             .frame(maxWidth: .infinity, minHeight: 48)
-            .foregroundStyle(hasRead ? accent : Color.primary)
-            .background(accent.opacity(hasRead ? 0.16 : 0.08), in: RoundedRectangle(cornerRadius: 12))
+            .background(hasRead ? accent.opacity(0.16) : ink, in: RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)
         .disabled(!mutable)
@@ -111,13 +144,10 @@ struct ReadingCalendarView: View {
             Image(systemName: row.isRead ? "book.fill" : "book")
                 .foregroundStyle(accent)
             VStack(alignment: .leading, spacing: 3) {
-                Text(row.title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                let state = row.check?.activityStatusText ?? (row.isRead ? "읽음" : "예정")
-                let detail = [state, row.entry?.page.map { "\($0)쪽" }, row.routine?.timeMinutes.map(routineTimeText)]
-                    .compactMap { $0 }.joined(separator: " · ")
-                Text(detail).font(.caption).foregroundStyle(.secondary)
+                Text(row.title).font(.headline).foregroundStyle(.primary)
+                Text(row.detail(opens: actionable)).font(.subheadline).foregroundStyle(quiet)
                 if let note = row.entry?.note, !note.isEmpty {
-                    Text(note).font(.subheadline).lineLimit(2).foregroundStyle(.secondary)
+                    Text(note).font(.body).lineLimit(2).foregroundStyle(.secondary)
                 }
             }
             Spacer(minLength: 4)
