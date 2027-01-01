@@ -409,7 +409,6 @@ struct DayfoldHome: View {
     @State private var sheet: HomeSheet?
     // It stays in front for a moment after `sheet` is nil. An alert shown then would close with it.
     @State private var sheetInFront = false
-    @State private var showingPaymentImport = false
     @State private var catalogSelection: RecordLibrary?
     @State private var workoutSelection: WorkoutSelection?
     @State private var workoutSheetDirty = false
@@ -1201,12 +1200,11 @@ struct DayfoldHome: View {
                 reloadJournal()
                 throw error
             }
-        }, onOpen: { inboxEntry = $0 }, onImport: { showingPaymentImport = true })
+        }, onOpen: { inboxEntry = $0 })
         .sheet(item: $inboxEntry, onDismiss: finishJournalSheet) { entry in
             journalForm(entry, existing: true, fixesKind: true,
                         onDirtyChange: { journalSheetDirty = $0 }, onClose: { inboxEntry = nil })
         }
-        .sheet(isPresented: $showingPaymentImport) { NavigationStack { PaymentImportView() } }
     }
 
     private func journalForm(_ entry: JournalEntry, existing: Bool, fixesKind: Bool, updateDay: Bool = false,
@@ -1290,7 +1288,6 @@ struct DayfoldHome: View {
         archiveDraft = nil
         inboxEntry = nil
         showingArchivePayments = false
-        showingPaymentImport = false
         if let action = searchSelection {
             searchSelection = nil
             navigate(action)
