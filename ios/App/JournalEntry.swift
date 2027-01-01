@@ -476,7 +476,7 @@ private enum RoutineDayError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .destinationRecorded: "선택한 날짜에 이 활동의 기록이 있어요. 다른 날을 골라 주세요."
-        case .destinationHasHistory: "이월한 날에 남긴 기록을 먼저 취소해 주세요."
+        case .destinationHasHistory: "미룬 날에 남긴 기록을 먼저 취소해 주세요."
         }
     }
 }

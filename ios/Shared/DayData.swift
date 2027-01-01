@@ -135,7 +135,7 @@ private struct WorkoutSnapshot: Codable {
     func events(merging visible: [StoredEvent], in calendar: Calendar) throws -> [DayEvent] {
         let count = visible.count + imported.count
         guard imported.keys.allSatisfy({ (0..<count).contains($0) }) else {
-            throw DayDataError("기기의 운동 기록 순서를 읽을 수 없습니다.")
+            throw DayDataError("기기의 운동 기록을 읽을 수 없습니다. 기존 파일을 보존했습니다.")
         }
         var publicRows = visible.makeIterator()
         return try (0..<count).map { index in
@@ -144,7 +144,7 @@ private struct WorkoutSnapshot: Codable {
                 event.fromHealthImport = true
                 return event
             }
-            guard let row = publicRows.next() else { throw DayDataError("기기의 운동 기록 순서를 읽을 수 없습니다.") }
+            guard let row = publicRows.next() else { throw DayDataError("기기의 운동 기록을 읽을 수 없습니다. 기존 파일을 보존했습니다.") }
             var event = try row.resolved(in: calendar)
             if let linked = links[event.id] {
                 event.workout = WorkoutRecord(goalMinutes: row.workout?.goalMinutes,
@@ -213,7 +213,7 @@ private struct StoredEvent: Codable {
         if event.allDay {
             guard calendar.startOfDay(for: event.start) == event.start,
                   calendar.startOfDay(for: event.end) == event.end else {
-                throw DayDataError("종일 일정의 시작과 종료는 날짜 경계여야 합니다.")
+                throw DayDataError("종일 일정의 시작일과 종료일을 확인해 주세요.")
             }
             interval = .allDay(start: CivilDay(event.start, in: calendar), end: CivilDay(event.end, in: calendar))
         } else {
@@ -276,7 +276,7 @@ struct DayStore {
 #endif
         guard let groupID,
               let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupID) else {
-            throw DayDataError("앱과 위젯의 공유 저장소를 열 수 없습니다. App Groups 설정을 확인해 주세요.")
+            throw DayDataError("일정을 저장하는 곳을 열 수 없습니다. 앱을 완전히 닫았다가 다시 열어 주세요.")
         }
         return container.appendingPathComponent("dayfold-events-v1.json")
     }
@@ -395,7 +395,7 @@ struct DayStore {
         let days = max(1, ((event.end.timeIntervalSince(event.start)) / 86_400).rounded())
         guard let count = Int(exactly: days),
               let end = calendar.date(byAdding: .day, value: count, to: resolved.start) else {
-            throw DayDataError("예전 종일 일정의 기간을 변환할 수 없습니다.")
+            throw DayDataError("예전에 저장한 종일 일정의 날짜를 읽을 수 없습니다.")
         }
         resolved.end = calendar.startOfDay(for: end)
         return resolved
@@ -492,7 +492,7 @@ struct DayStore {
     private static func validate(_ event: DayEvent) throws {
         guard !event.id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               event.id.hasPrefix("device:") == event.external else {
-            throw DayDataError("일정 식별자 또는 출처가 올바르지 않습니다.")
+            throw DayDataError("일정 정보가 올바르지 않습니다.")
         }
         guard !event.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw DayDataError("일정 제목을 입력해 주세요.")
@@ -501,10 +501,10 @@ struct DayStore {
               event.end > event.start else { throw DayDataError("종료는 시작보다 늦어야 합니다.") }
         if event.checkIn != nil || event.checkInReminder == true {
             guard event.category == .exercise, !event.external else {
-                throw DayDataError("직접 만든 운동 일정에만 체크인을 기록할 수 있습니다.")
+                throw DayDataError("직접 만든 운동 일정에만 스티커를 남길 수 있습니다.")
             }
             if event.checkInReminder == true && event.allDay {
-                throw DayDataError("체크인 알림을 받을 운동의 종료 시각을 정해 주세요.")
+                throw DayDataError("알림을 받으려면 운동이 끝나는 시각을 정해 주세요.")
             }
         }
         if let workout = event.workout {
@@ -532,7 +532,7 @@ struct DayStore {
         var linkedWorkouts = Set<UUID>()
         for event in events {
             try validate(event)
-            guard ids.insert(event.id).inserted else { throw DayDataError("같은 식별자의 일정이 여러 개 있습니다.") }
+            guard ids.insert(event.id).inserted else { throw DayDataError("같은 일정이 두 번 들어 있습니다.") }
             if let link = event.workout?.healthWorkoutID, let uuid = UUID(uuidString: link),
                !linkedWorkouts.insert(uuid).inserted {
                 throw DayDataError("이미 다른 일정에 연결한 운동 기록입니다.")
@@ -562,7 +562,7 @@ struct DayStore {
         let minute = calendar.component(.minute, from: date)
         guard let first = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: date,
                                         matchingPolicy: .strict, repeatedTimePolicy: .first) else {
-            throw DayDataError("파일에 해당 시간대에서 사용할 수 없는 시간이 있습니다.")
+            throw DayDataError("파일에 그 시간대에는 없는 시각이 있습니다.")
         }
         return first
     }
@@ -570,7 +570,7 @@ struct DayStore {
     static func importing(_ data: Data, into events: [DayEvent], timeZone: TimeZone = .current) throws -> [DayEvent] {
         guard let backup = try? JSONDecoder().decode(WebBackup.self, from: data), backup.version == 1,
               let zone = TimeZone(identifier: backup.timeZone) else {
-            throw DayDataError("Dayfold 웹에서 내보낸 버전 1 일정 파일과 시간대를 확인해 주세요.")
+            throw DayDataError("Dayfold 웹에서 내보낸 일정 파일인지 확인해 주세요.")
         }
         try validate(events)
         let timed = webDateFormatter(timeZone: zone)
@@ -580,7 +580,7 @@ struct DayStore {
         func boundary(_ text: String, allDay: Bool) throws -> Date {
             guard allDay else { return try parse(text, using: timed) }
             guard text.hasSuffix("T00:00") else {
-                throw DayDataError("종일 일정의 시작과 종료는 날짜 경계여야 합니다.")
+                throw DayDataError("종일 일정의 시작일과 종료일을 확인해 주세요.")
             }
             // Read the civil date independently of zones whose clock jumps at midnight.
             let day = CivilDay(try parse(text, using: civil), in: utc)
@@ -596,7 +596,7 @@ struct DayStore {
                                  allDay: row.allDay, location: row.location, notes: row.notes)
             try validate(event)
             if let earlier = imported[event.id] {
-                guard earlier == event else { throw DayDataError("파일 안에 같은 식별자로 내용이 다른 일정이 있습니다.") }
+                guard earlier == event else { throw DayDataError("파일 안에 같은 일정이 서로 다른 내용으로 들어 있습니다.") }
                 continue
             }
             imported[event.id] = event

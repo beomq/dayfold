@@ -6,7 +6,7 @@ extension RoutineCheck {
         switch outcome {
         case .completed: return "완료"
         case .skipped: status = "건너뜀"
-        case .deferred: status = deferredToDay.map { $0 + "로 이월" } ?? "이월"
+        case .deferred: status = deferredToDay.map { DayRoutine.monthDay($0) + "로 미룸" } ?? "미룸"
         }
         return [status, reason].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
@@ -32,8 +32,8 @@ struct ActivityDayRow: View {
     private var origins: String? {
         let key = DayRoutine.dayKey(day, calendar: agendaCalendar)
         let dates = state.checks.filter { $0.routineID == routine.id && $0.deferredToDay == key }
-            .map(\.day).sorted()
-        return dates.isEmpty ? nil : dates.joined(separator: ", ") + "에서 이월"
+            .map(\.day).sorted().map(DayRoutine.monthDay)
+        return dates.isEmpty ? nil : dates.joined(separator: ", ") + "에서 미룸"
     }
 
     private var icon: String {

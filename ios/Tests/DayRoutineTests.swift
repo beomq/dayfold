@@ -188,6 +188,7 @@ final class DayRoutineTests: XCTestCase {
         XCTAssertEqual(first.outcome, .deferred)
         XCTAssertEqual(first.reason, "야근")
         XCTAssertEqual(first.deferredToDay, "2026-12-05")
+        XCTAssertTrue(first.activityStatusText.hasPrefix("12월 5일로 미룸"))
         XCTAssertFalse(saturday.isCompleted(study, on: day(3), calendar: seoul))
         XCTAssertEqual(saturday.routines(on: day(5), calendar: seoul), [study])
         XCTAssertEqual(try deferDay(3, 5), saturday)

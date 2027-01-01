@@ -25,7 +25,7 @@ struct DayfoldSettings: View {
                 } header: {
                     Text("캘린더")
                 } footer: {
-                    Text("웹 Dayfold의 ‘아이폰으로 내보내기’로 받은 JSON 파일을 선택하세요. 이미 가져온 일정은 한 번만 저장합니다.")
+                    Text("웹 Dayfold의 ‘아이폰으로 내보내기’로 받은 파일(.json)을 선택하세요. 이미 가져온 일정은 한 번만 저장합니다.")
                 }
 
                 Section("위젯") {
@@ -69,7 +69,7 @@ struct DayfoldSettings: View {
 
     private func setPrivacy(_ value: Bool) {
         guard let defaults = DayStore.defaults else {
-            feedback = "위젯 공유 저장소를 열 수 없습니다."
+            feedback = "위젯 설정을 저장하지 못했습니다. 앱을 완전히 닫았다가 다시 시도해 주세요."
             return
         }
         defaults.set(value, forKey: "hideLockTitles")

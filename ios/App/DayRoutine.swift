@@ -37,6 +37,12 @@ struct DayRoutine: Identifiable, Codable, Equatable {
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 
+    /// "2026-12-04" as people read it: 12월 4일.
+    static func monthDay(_ key: String) -> String {
+        let parts = key.split(separator: "-").compactMap { Int($0) }
+        return parts.count == 3 ? "\(parts[1])월 \(parts[2])일" : key
+    }
+
     static func isDayKey(_ value: String) -> Bool {
         guard value.utf8.count == 10 else { return false }
         let fields = value.split(separator: "-", omittingEmptySubsequences: false)

@@ -356,7 +356,7 @@ final class WorkoutNotifications: NSObject, UNUserNotificationCenterDelegate {
             }
             await refresh().value
         } catch {
-            report("운동 체크인을 저장하지 못했어요. 잠금을 해제하고 일정에서 스티커를 다시 선택해 주세요.")
+            report("운동 스티커를 저장하지 못했어요. 잠금을 해제하고 일정에서 스티커를 다시 선택해 주세요.")
         }
     }
 }

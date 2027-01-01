@@ -59,7 +59,7 @@ final class ActivityCalendarTests: XCTestCase {
         XCTAssertEqual(month.deferred, 1)
         XCTAssertNil(month.completed[date(2)])
         XCTAssertFalse(month.planned.contains(date(2)))
-        XCTAssertEqual(month.annotations[date(2)]?.accessibilityValue, "건너뜀 1건, 이월 1건")
+        XCTAssertEqual(month.annotations[date(2)]?.accessibilityValue, "건너뜀 1건, 미룸 1건")
     }
 
     func testNewOptionalActivityIsVisibleFromItsStartDayWithoutBecomingACommitment() {
