@@ -467,7 +467,12 @@ struct DayfoldHome: View {
             HStack(spacing: 0) {
                 homeContent(usesSideActions: usesSideActions, windowMidX: windowMidX)
                 if usesSideActions {
+                    // The keyboard, unlike the home indicator, takes more room than the status column.
+                    let raisedKeyboard = systemBarWidth > 0 && window.safeAreaInsets.bottom > systemBarWidth
+                        && !usesTwoPanes && editor != nil
                     sideActions.frame(minWidth: systemBarWidth)
+                        .padding(.bottom, raisedKeyboard ? 8 : 0)
+                        .frame(maxHeight: .infinity, alignment: raisedKeyboard ? .bottom : .center)
                         .accessibilityHidden(sheet != nil)
                 }
             }
