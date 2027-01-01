@@ -1,3 +1,5 @@
+import EventKit
+import SwiftUI
 import XCTest
 @testable import Dayfold
 
@@ -98,5 +100,62 @@ final class ReadingCalendarTests: XCTestCase {
         XCTAssertEqual(data.rows(on: date(3)).count, 1)
         XCTAssertEqual(data.extraRows(on: date(4), visibleEventIDs: ["meeting"]).map(\.title), ["나의 책"])
         XCTAssertEqual(data.extraRows(on: date(4), visibleEventIDs: []).count, 2)
+    }
+
+    func testRowsOfTheSameBookSayWhatATapOpens() throws {
+        let routine = readingRoutine()
+        let journal = JournalEntry(day: date(4), kind: .reading, subject: "나의 책", page: 23, timeZone: calendar.timeZone)
+        let state = RoutineState(routines: [routine], checks: [])
+        let rows = ReadingCalendarData(entries: [journal], routines: state, calendar: calendar, now: date(4)).rows(on: date(4))
+        XCTAssertEqual(rows.map(\.title), ["나의 책", "나의 책"])
+        let plan = try XCTUnwrap(rows.first { $0.entry == nil }), record = try XCTUnwrap(rows.first { $0.entry != nil })
+        XCTAssertTrue(plan.detail(opens: true).contains("루틴"))
+        XCTAssertFalse(plan.detail(opens: false).contains("루틴"))
+        XCTAssertTrue(record.detail(opens: true).contains("기록") && record.detail(opens: true).contains("23쪽"))
+        let early = ReadingCalendarData(entries: [journal], routines: RoutineState(), calendar: calendar, now: date(3)).rows(on: date(4))
+        XCTAssertTrue(try XCTUnwrap(early.first).detail(opens: true).contains("예정"))
+    }
+
+    func testThinCalendarMarksKeepThreeToOneOnPaperAndInTheSelectedDay() {
+        func parts(_ color: UIColor) -> (CGFloat, CGFloat, CGFloat, CGFloat) {
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            color.getRed(&r, green: &g, blue: &b, alpha: &a)
+            return (r, g, b, a)
+        }
+        func light(_ color: UIColor, over base: UIColor) -> Double {
+            let (r, g, b, a) = parts(color), (x, y, z, _) = parts(base)
+            let linear = [(r, x), (g, y), (b, z)].map { top, under -> Double in
+                let value = Double(top * a + under * (1 - a))
+                return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+        }
+        for dark in [false, true] {
+            let traits = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
+            let paper = UIColor(Color.dayfoldPaper).resolvedColor(with: traits)
+            for accent in [Color.teal, .orange, .dayfoldAccent] {
+                let mark = light(UIColor(accent.calendarMark(onDark: dark)).resolvedColor(with: traits), over: paper)
+                let fill = UIColor(accent).resolvedColor(with: traits).withAlphaComponent(dark ? 0.21 : 0.13)
+                for ground in [light(paper, over: paper), light(fill, over: paper)] {
+                    let ratio = (max(mark, ground) + 0.05) / (min(mark, ground) + 0.05)
+                    XCTAssertGreaterThanOrEqual(ratio, 3, "\(accent), dark \(dark)")
+                }
+            }
+        }
+    }
+
+    func testCalendarConnectionTellsAccessChoiceAndMissingCalendarsApart() {
+        func summary(_ access: EKAuthorizationStatus, _ selected: Set<String>?, _ available: Set<String> = ["a", "b"]) -> String {
+            DeviceCalendars.connectionSummary(access: access, selected: selected, available: available)
+        }
+        XCTAssertTrue(summary(.fullAccess, ["a"]).hasPrefix("1개"))
+        XCTAssertTrue(summary(.fullAccess, ["a", "b"]).hasPrefix("2개"))
+        XCTAssertTrue(summary(.fullAccess, ["a", "gone"]).contains("1개 확인"))
+        let states = [summary(.fullAccess, []), summary(.fullAccess, nil), summary(.fullAccess, ["a", "b"]),
+                      summary(.denied, ["a"]), summary(.restricted, ["a"]), summary(.notDetermined, ["a"])]
+        XCTAssertEqual(Set(states).count, states.count)
+        for state in states.suffix(3) { XCTAssertFalse(state.contains("선택"), state) }
+        // Adding events without reading them is no connection.
+        XCTAssertEqual(summary(.writeOnly, ["a"]), summary(.notDetermined, ["a"]))
     }
 }

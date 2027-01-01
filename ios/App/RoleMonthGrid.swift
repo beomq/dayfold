@@ -19,6 +19,18 @@ struct CalendarWeekdayLabel: View {
     }
 }
 
+extension Color {
+    /// The system's own higher-contrast variant, so that thin marks stay visible on light paper.
+    func calendarMark(onDark: Bool) -> Color {
+        guard !onDark else { return self }
+        let strong = UITraitCollection {
+            $0.userInterfaceStyle = .light
+            $0.accessibilityContrast = .high
+        }
+        return Color(uiColor: UIColor(self).resolvedColor(with: strong))
+    }
+}
+
 struct CalendarDateCell<Marker: View>: View {
     let number: String
     let emphasized: Bool
@@ -27,6 +39,8 @@ struct CalendarDateCell<Marker: View>: View {
     @ViewBuilder let marker: () -> Marker
 
     var body: some View {
+        let single = number.count == 1
+        let digits = Text(verbatim: number).underline(underlined)
         ZStack {
             // The column supplies the width. At larger type sizes the content can request more height.
             Color.clear.aspectRatio(1, contentMode: .fit)
@@ -35,10 +49,12 @@ struct CalendarDateCell<Marker: View>: View {
                     .hidden()
                     .frame(maxWidth: .infinity)
                     .overlay {
-                        Text(verbatim: number)
-                            .underline(underlined)
+                        // One digit takes the room of two, so large type shrinks every date in a week alike.
+                        (single ? digits + Text(verbatim: "0").foregroundStyle(.clear) : digits)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.65)
+                            .minimumScaleFactor(0.5)
+                            .visualEffect { content, proxy in content.offset(x: single ? proxy.size.width / 4 : 0) }
+                            .padding(.horizontal, 4)
                     }
                     .font(.subheadline.weight(emphasized ? .bold : .medium))
                     .monospacedDigit()
@@ -63,7 +79,8 @@ struct RoleMonthGrid<Summary: View>: View {
     private let summary: Summary
 
     @Environment(\.colorScheme) private var colorScheme
-    private let columns = Array(repeating: GridItem(.flexible(minimum: 0), spacing: 0), count: 7)
+    @ScaledMetric(relativeTo: .caption2) private var markScale: CGFloat = 1
+    private var markInk: Color { accent.calendarMark(onDark: colorScheme == .dark) }
     private var showsWeek: Bool { monthExpanded?.wrappedValue == false }
 
     init(day: Binding<Date>, accent: Color, completed: [Date: Int], planned: Set<Date>,
@@ -103,27 +120,43 @@ struct RoleMonthGrid<Summary: View>: View {
                 .allowsHitTesting(false)
             }
             summary
-            LazyVGrid(columns: columns, spacing: 2) {
-                ForEach(0..<7, id: \.self) { column in
-                    CalendarWeekdayLabel(symbol: calendar.veryShortStandaloneWeekdaySymbols[column], column: column)
+            // Not a lazy grid: it guesses the height of weeks off the screen, and each new guess moves what follows.
+            VStack(spacing: 2) {
+                HStack(spacing: 0) {
+                    ForEach(0..<7, id: \.self) { column in
+                        CalendarWeekdayLabel(symbol: calendar.veryShortStandaloneWeekdaySymbols[column], column: column)
+                            .frame(minWidth: 0, maxWidth: .infinity)
+                    }
                 }
-                if showsWeek {
-                    ForEach(agendaWeek(containing: day, calendar: calendar), id: \.self) { date in
-                        dayButton(date, number: calendar.component(.day, from: date))
-                    }
-                } else if let month = calendar.dateInterval(of: .month, for: day),
-                          let dates = calendar.range(of: .day, in: .month, for: day) {
-                    let leading = calendar.component(.weekday, from: month.start) - 1
-                    ForEach(0..<leading, id: \.self) { _ in
-                        Color.clear.frame(height: 1).accessibilityHidden(true)
-                    }
-                    ForEach(Array(dates), id: \.self) { number in
-                        if let date = calendar.date(byAdding: .day, value: number - 1, to: month.start) {
-                            dayButton(calendar.startOfDay(for: date), number: number)
+                ForEach(weeks, id: \.self) { week in
+                    HStack(spacing: 0) {
+                        ForEach(0..<7, id: \.self) { column in
+                            Group {
+                                if let date = week[column] {
+                                    dayButton(date, number: calendar.component(.day, from: date))
+                                } else {
+                                    Color.clear.frame(height: 1).accessibilityHidden(true)
+                                }
+                            }
+                            .frame(minWidth: 0, maxWidth: .infinity)
                         }
                     }
                 }
             }
+        }
+    }
+
+    /// Seven places a week. The places before the first day and after the last one are empty.
+    private var weeks: [[Date?]] {
+        if showsWeek { return [agendaWeek(containing: day, calendar: calendar).map { $0 }] }
+        guard let month = calendar.dateInterval(of: .month, for: day),
+              let numbers = calendar.range(of: .day, in: .month, for: day) else { return [] }
+        let leading = calendar.component(.weekday, from: month.start) - 1
+        let days = [Date?](repeating: nil, count: leading) + numbers.map { number in
+            calendar.date(byAdding: .day, value: number - 1, to: month.start).map { calendar.startOfDay(for: $0) }
+        }
+        return stride(from: 0, to: days.count, by: 7).map { start in
+            (start..<start + 7).map { days.indices.contains($0) ? days[$0] : nil }
         }
     }
 
@@ -195,6 +228,34 @@ struct RoleMonthGrid<Summary: View>: View {
         .accessibilityIdentifier((showsWeek ? "roleWeek" : "roleMonth") + (offset < 0 ? "Previous" : "Next"))
     }
 
+    private var dot: some View {
+        let size = min(6 * markScale, 12)
+        return Circle().fill(markInk).frame(width: size, height: size)
+    }
+
+    /// Both marks stand on one line when they fit between the edges of the day, and on two lines otherwise.
+    private func marks(done: Bool, planned: Bool) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 3) { markSymbols(done: done, planned: planned) }
+            VStack(spacing: 2) { markSymbols(done: done, planned: planned) }
+        }
+        .padding(.horizontal, 4)
+    }
+
+    @ViewBuilder private func markSymbols(done: Bool, planned: Bool) -> some View {
+        if done {
+            if let completionSymbol {
+                Image(systemName: completionSymbol).font(.caption2.weight(.bold)).foregroundStyle(markInk)
+            } else {
+                dot
+            }
+        }
+        if planned {
+            let size = min(8 * markScale, 16)
+            Circle().strokeBorder(markInk, lineWidth: min(1.5 * markScale, 2.5)).frame(width: size, height: size)
+        }
+    }
+
     private func dayButton(_ date: Date, number: Int) -> some View {
         let count = completed[date, default: 0]
         let hasPlan = planned.contains(date)
@@ -212,40 +273,33 @@ struct RoleMonthGrid<Summary: View>: View {
         return Button { day = date } label: {
             CalendarDateCell(number: String(number), emphasized: selected || today, underlined: today,
                              ink: koreanDay.kind.ink(onDark: colorScheme == .dark, otherwise: .primary)) {
-                // A caption line reserves the same space even on days without a record.
-                Text(verbatim: "0")
-                    .hidden()
-                    .frame(maxWidth: .infinity)
-                    .overlay {
-                        if let annotation {
-                            ViewThatFits(in: .horizontal) {
-                                Text(verbatim: annotation.label)
-                                    .monospacedDigit()
-                                    .fixedSize()
-                                Circle().fill(accent).frame(width: 5, height: 5)
-                            }
-                            .padding(.horizontal, 2)
-                        } else {
-                            HStack(spacing: 3) {
-                                if count > 0 {
-                                    if let completionSymbol {
-                                        Image(systemName: completionSymbol)
-                                            .font(.caption2.weight(.bold)).foregroundStyle(accent)
-                                    } else {
-                                        Circle().fill(accent).frame(width: 5, height: 5)
-                                    }
-                                }
-                                if hasPlan { Circle().strokeBorder(accent, lineWidth: 1.2).frame(width: 6, height: 6) }
-                            }
+                // Every day reserves the same space, so neither a record nor a finished plan moves the dates.
+                ZStack {
+                    Text(verbatim: "0")
+                    if completionSymbol != nil { marks(done: true, planned: true) }
+                }
+                .hidden()
+                .frame(maxWidth: .infinity)
+                .overlay {
+                    if let annotation {
+                        ViewThatFits(in: .horizontal) {
+                            Text(verbatim: annotation.label)
+                                .monospacedDigit()
+                                .fixedSize()
+                            dot
                         }
+                        .padding(.horizontal, 2)
+                    } else {
+                        marks(done: count > 0, planned: hasPlan)
                     }
-                    .font(.caption.weight(.medium))
-                    .accessibilityHidden(true)
+                }
+                .font(.caption.weight(.medium))
+                .accessibilityHidden(true)
             }
             .background {
                 if selected { shape.fill(accent.opacity(colorScheme == .dark ? 0.21 : 0.13)) }
             }
-            .overlay { if selected { shape.strokeBorder(accent, lineWidth: 1.5) } }
+            .overlay { if selected { shape.strokeBorder(markInk, lineWidth: 1.5) } }
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
