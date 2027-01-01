@@ -82,9 +82,9 @@ struct RoutineEditor: View {
                         Section {
                             Button(activityContext ? "활동 종료" : "루틴 종료", role: .destructive) { archive = true }
                                 .accessibilityIdentifier("routineArchive")
-                                .confirmationDialog(activityContext ? "이 활동을 종료할까요?" : "이 루틴을 종료할까요?", isPresented: $archive, titleVisibility: .visible) {
-                                    Button("종료", role: .destructive) { finish { try onArchive(routine) } }
+                                .alert(activityContext ? "이 활동을 종료할까요?" : "이 루틴을 종료할까요?", isPresented: $archive) {
                                     Button("취소", role: .cancel) {}
+                                    Button("종료", role: .destructive) { finish { try onArchive(routine) } }
                                 } message: { Text("지금까지 남긴 수행 기록은 그대로 볼 수 있어요.") }
                         }
                     }
@@ -97,9 +97,9 @@ struct RoutineEditor: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("취소") { if dirty { discard = true } else { onClose() } }
-                        .confirmationDialog("작성한 변경 사항을 버릴까요?", isPresented: $discard, titleVisibility: .visible) {
-                            Button("변경 사항 버리기", role: .destructive, action: onClose)
+                        .alert("작성한 변경 사항을 버릴까요?", isPresented: $discard) {
                             Button("계속 작성", role: .cancel) {}
+                            Button("변경 사항 버리기", role: .destructive, action: onClose)
                         }
                 }
             }

@@ -299,4 +299,16 @@ final class LessonPassTests: XCTestCase {
         XCTAssertEqual(try pass().sessions.count, 1)
         XCTAssertEqual(try pass().remaining, 0)
     }
+
+    func testChargeNoticeMatchesTheBalanceAfterTheAbsenceIsSaved() throws {
+        try buy(5)
+        let booking = LessonSession(date: purchaseDay)
+        try save(booking)
+        let notice = try pass().chargeNotice(for: booking)
+        var absence = booking
+        absence.status = .chargedAbsence
+        try save(absence, replacing: booking)
+        XCTAssertEqual(try pass().remaining, 4)
+        XCTAssertTrue(notice.contains("5회에서 4회"), notice)
+    }
 }

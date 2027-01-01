@@ -205,4 +205,20 @@ final class JournalEntryTests: XCTestCase {
         let history = JournalEntry.history(in: [first, original, later, second], before: draft)
         XCTAssertEqual(history, [second, first])
     }
+
+    func testDeletionNoticeSeparatesOtherRecordsExpensesAndLinkedPasses() {
+        let day = date(6, in: seoul)
+        let memo = JournalEntry(day: day, note: "퇴근 후 산책\n두 번째 줄", timeZone: seoul.timeZone)
+        let memoNotice = memo.deletionNotice(lessonTitle: nil)
+        for part in ["2026년 12월 6일", "‘퇴근 후 산책’"] { XCTAssertTrue(memoNotice.contains(part), memoNotice) }
+        for part in ["가계부", "이용권"] { XCTAssertFalse(memoNotice.contains(part), memoNotice) }
+
+        var expense = JournalEntry(day: day, kind: .expense, amount: 450_000, timeZone: seoul.timeZone)
+        XCTAssertTrue(expense.deletionNotice(lessonTitle: nil).contains("‘450,000원’"))
+        expense.subject = "체육관"
+        let plain = expense.deletionNotice(lessonTitle: nil)
+        for part in ["‘체육관’", "가계부"] { XCTAssertTrue(plain.contains(part), plain) }
+        XCTAssertFalse(plain.contains("이용권"))
+        XCTAssertTrue(expense.deletionNotice(lessonTitle: "근력 수업").contains("이용권 ‘근력 수업’"))
+    }
 }

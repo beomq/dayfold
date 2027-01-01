@@ -210,9 +210,9 @@ struct RoutineReadingCheck: View {
                     Button("취소") {
                         if dirty { confirmDiscard = true } else { onClose() }
                     }
-                    .confirmationDialog("작성한 독서 기록을 버릴까요?", isPresented: $confirmDiscard, titleVisibility: .visible) {
-                        Button("변경 사항 버리기", role: .destructive, action: onClose)
+                    .alert("작성한 독서 기록을 버릴까요?", isPresented: $confirmDiscard) {
                         Button("계속 작성", role: .cancel) {}
+                        Button("변경 사항 버리기", role: .destructive, action: onClose)
                     }
                 }
             }

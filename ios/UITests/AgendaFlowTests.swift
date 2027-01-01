@@ -592,4 +592,43 @@ final class AgendaFlowTests: XCTestCase {
         openWorkoutArchive()
         XCTAssertFalse(recorded.exists)
     }
+
+    func testEventConfirmationsKeepTheDraftAndNameWhatWillBeDeleted() {
+        app.launchEnvironment["DAYFOLD_UI_TEST_EVENTS"] = UUID().uuidString
+        app.launchEnvironment["DAYFOLD_UI_TEST_JOURNAL"] = UUID().uuidString
+        app.launch()
+        let title = "Planning"
+        let field = app.textFields["eventTitle"]
+        let alert = app.alerts.firstMatch
+        openAddAction("planEvent")
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText(title)
+        app.buttons["취소"].firstMatch.tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        XCTAssertTrue(alert.buttons["변경 사항 버리기"].exists)
+        alert.buttons["계속 작성"].tap()
+        awaitRemoval(alert)
+        XCTAssertEqual(field.value as? String, title)
+        app.buttons["saveEvent"].tap()
+        awaitRemoval(field)
+
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "agendaEvent-", title)).firstMatch
+        revealAgendaControl(row)
+        row.tap()
+        let delete = app.buttons["deleteEvent"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        scrollToEditorControl(delete)
+        delete.tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        XCTAssertTrue(alert.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch.exists)
+        alert.buttons["취소"].tap()
+        awaitRemoval(alert)
+        XCTAssertTrue(delete.exists)
+        delete.tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons["삭제"].tap()
+        awaitRemoval(app.buttons["saveEvent"])
+        awaitRemoval(row)
+    }
 }

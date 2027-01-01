@@ -220,4 +220,37 @@ final class RoutineFlowTests: XCTestCase {
         openManager()
         XCTAssertFalse(app.buttons["routineManageEntry-" + id].exists)
     }
+
+    func testRoutineConfirmationsKeepTheDraftAndTheRoutine() throws {
+        app.launchEnvironment["DAYFOLD_UI_TEST_JOURNAL"] = UUID().uuidString
+        app.launchEnvironment["DAYFOLD_UI_TEST_EVENTS"] = UUID().uuidString
+        let title = "Stretching"
+        let alert = app.alerts.firstMatch
+        try startRoutine(title)
+        app.buttons["취소"].firstMatch.tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        XCTAssertTrue(alert.buttons["변경 사항 버리기"].exists)
+        alert.buttons["계속 작성"].tap()
+        waitForRemoval(alert)
+        XCTAssertEqual(app.textFields["routineTitle"].value as? String, title)
+        saveRoutine()
+
+        openManager()
+        let item = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "routineManageEntry-")).firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5))
+        item.tap()
+        let archive = app.buttons["routineArchive"]
+        XCTAssertTrue(app.buttons["routineSave"].waitForExistence(timeout: 5))
+        reveal(archive, in: routineForm)
+        archive.tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        XCTAssertTrue(alert.buttons["종료"].exists)
+        alert.buttons["취소"].tap()
+        waitForRemoval(alert)
+        XCTAssertTrue(archive.exists)
+        archive.tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons["종료"].tap()
+        waitForRemoval(app.buttons["routineSave"])
+    }
 }

@@ -235,4 +235,38 @@ final class ActivityLessonFlowTests: XCTestCase {
         XCTAssertEqual(buttons(prefix: "journalEntry-").count, 2,
                        "기존 지출 연결은 새 지출을 추가하지 않고, 새 결제만 한 건 추가합니다.")
     }
+
+    func testLessonConfirmationsKeepTheDraftAndStateTheBalance() {
+        let title = "PT Pass"
+        let alert = app.alerts.firstMatch
+        openLessons()
+        tap(app.buttons["lessonAddPass"])
+        input(title, id: "lessonTitle", dismiss: "lessonDismissKeyboard")
+        tap(app.buttons["취소"].firstMatch)
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        XCTAssertTrue(alert.buttons["변경 사항 버리기"].exists)
+        tap(alert.buttons["계속 작성"])
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+        expect(app.textFields["lessonTitle"], value: title, exact: true)
+        input("5", id: "lessonCount", dismiss: "lessonDismissKeyboard")
+        tap(app.buttons["lessonSavePurchase"])
+
+        let detail = element("lessonDetailList")
+        let balance = element("lessonBalance")
+        expect(balance, value: "5회 남음")
+        tap(app.buttons["lessonSchedule"], in: detail)
+        tap(app.buttons["lessonSaveSchedule"])
+        let session = buttons(prefix: "lessonSessionMenu-").firstMatch
+        tap(session, in: detail)
+        tap(app.buttons["결석 · 1회 차감"])
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        XCTAssertTrue(alert.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "5회에서 4회")).firstMatch.exists)
+        tap(alert.buttons["취소"])
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+        expect(balance, value: "5회 남음")
+        tap(session, in: detail)
+        tap(app.buttons["결석 · 1회 차감"])
+        tap(alert.buttons["1회 차감"])
+        expect(balance, value: "4회 남음")
+    }
 }

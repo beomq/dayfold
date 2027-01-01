@@ -493,4 +493,36 @@ final class DayDataTests: XCTestCase {
         XCTAssertEqual(bounded.count, 48)
         XCTAssertEqual(bounded, Set(bounded).sorted())
     }
+
+    func testEventDeletionNoticeNamesTheEventAndCountsTheRecordsThatStay() throws {
+        var meeting = event("meeting", 0, 3_600)
+        meeting.title = "주간 회의"
+        meeting.start = try XCTUnwrap(Calendar(identifier: .gregorian).date(from: DateComponents(year: 2026, month: 12, day: 6, hour: 10)))
+        let linked = meeting.deletionNotice(linkedRecords: 2)
+        for part in ["2026년 12월 6일", "‘주간 회의’", "2개"] { XCTAssertTrue(linked.contains(part), linked) }
+        XCTAssertFalse(meeting.deletionNotice(linkedRecords: 0).contains("기록"))
+
+        meeting.title = String(repeating: "긴 제목 ", count: 30)
+        let long = meeting.deletionNotice(linkedRecords: 2)
+        XCTAssertTrue(long.contains("‘" + meeting.title.prefix(40) + "…’"), long)
+        XCTAssertFalse(long.contains(meeting.title))
+    }
+
+    func testEventDeletionNoticeSaysThatTheWorkoutResultGoesToo() {
+        var run = event("run", 0, 3_600)
+        run.title = "달리기"
+        run.category = .exercise
+        run.workout = WorkoutRecord(goalMinutes: 30)
+        XCTAssertFalse(run.deletionNotice(linkedRecords: 1).contains("운동 결과"))
+
+        run.workout?.actualMinutes = 30
+        XCTAssertTrue(run.deletionNotice(linkedRecords: 0).hasSuffix("운동 결과가 지워져요."))
+        let linked = run.deletionNotice(linkedRecords: 1)
+        XCTAssertTrue(linked.contains("운동 결과가 지워지고"), linked)
+        XCTAssertTrue(linked.contains("기록 1개는 남아요"), linked)
+
+        run.workout = nil
+        run.checkIn = .rest
+        XCTAssertTrue(run.deletionNotice(linkedRecords: 0).contains("운동 결과"))
+    }
 }

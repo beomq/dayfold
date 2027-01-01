@@ -8,6 +8,12 @@ private func sessionDate(_ date: Date) -> String {
     date.formatted(.dateTime.locale(Locale(identifier: "ko_KR")).month().day().weekday().hour().minute())
 }
 
+extension LessonPass {
+    func chargeNotice(for session: LessonSession) -> String {
+        sessionDate(session.date) + " 수업을 결석으로 기록하고, 남은 횟수가 \(remaining)회에서 \(remaining - 1)회로 줄어요."
+    }
+}
+
 extension LessonStatus {
     var lessonTitle: String {
         switch self {
@@ -262,12 +268,12 @@ private struct LessonDetail: View {
         .accessibilityIdentifier("lessonDetailList")
         .navigationTitle(pass.title)
         .navigationBarTitleDisplayMode(.inline)
-        .confirmationDialog("이번 결석으로 1회를 차감할까요?", isPresented: Binding(
+        .alert("이번 결석으로 1회를 차감할까요?", isPresented: Binding(
             get: { confirmCharge != nil }, set: { if !$0 { confirmCharge = nil } }
-        ), titleVisibility: .visible, presenting: confirmCharge) { session in
+        ), presenting: confirmCharge) { session in
+            Button("취소", role: .cancel) {}
             Button("1회 차감", role: .destructive) { update(session, status: .chargedAbsence) }
-            Button("닫기", role: .cancel) {}
-        }
+        } message: { Text(pass.chargeNotice(for: $0)) }
         .alert("수업을 변경하지 못했어요", isPresented: Binding(
             get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }
         )) { Button("확인") { errorMessage = nil } } message: { Text(errorMessage ?? "") }
@@ -338,9 +344,9 @@ private struct LessonScheduleForm: View {
                     .accessibilityIdentifier("lessonSaveSchedule")
                 }
             }
-            .confirmationDialog("변경을 버릴까요?", isPresented: $confirmDiscard, titleVisibility: .visible) {
-                Button("변경 사항 버리기", role: .destructive) { dismiss() }
+            .alert("변경을 버릴까요?", isPresented: $confirmDiscard) {
                 Button("계속 작성", role: .cancel) {}
+                Button("변경 사항 버리기", role: .destructive) { dismiss() }
             }
             .alert("일정을 저장하지 못했어요", isPresented: Binding(
                 get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }
