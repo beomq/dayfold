@@ -331,7 +331,7 @@ struct EventEditor: View {
                 entry.eventID.map { DeviceCalendars.RecordLink(record: entry.id, eventID: $0, day: entry.day) }
             }
             guard !links.isEmpty else { return }
-            let found = await Task.detached(priority: .utility) { DeviceCalendars.movedRecords(of: event, among: links) }.value
+            let found = await DeviceCalendars.movedRecords(of: event, among: links)
             if !Task.isCancelled { movedRecords = found }
         }
         .task(id: checkSystemPermission) {
