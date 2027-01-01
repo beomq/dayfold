@@ -98,7 +98,7 @@ struct ActivityDayRow: View {
                                  routine.isReading && routine.bookTitle != routine.title ? routine.bookTitle : nil]
                 .compactMap { $0 }.joined(separator: ", "))
             .accessibilityValue(accessibilityStatus)
-            .accessibilityHint(!editable ? "" : (check == nil ? "이 날짜에 활동을 체크합니다." : "이 날짜의 체크를 취소합니다."))
+            .accessibilityHint(!editable ? "" : (check == nil ? "이 날짜에 활동을 체크해요." : "이 날짜의 체크를 취소해요."))
             .accessibilityIdentifier((inLibrary ? "activityCheck-" : "routineCheck-") + routine.id.uuidString)
             if routine.archivedDay == nil {
                 Menu {
@@ -315,7 +315,7 @@ struct ActivityLibrary: View {
                                         .frame(minHeight: 44)
                                 }
                                 .buttonStyle(.plain)
-                                .accessibilityHint("일정과 반복 요일을 편집합니다.")
+                                .accessibilityHint("일정과 반복 요일을 편집해요.")
                             }
                         }
                     }

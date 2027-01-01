@@ -255,7 +255,7 @@ struct JournalEntryEditor: View {
         }
         .buttonStyle(.plain)
         .accessibilityValue(showsExpenseDetails ? "펼쳐짐" : "접힘")
-        .accessibilityHint("분류, 품목이나 메모, 날짜와 연결 일정을 확인합니다.")
+        .accessibilityHint("분류, 품목이나 메모, 날짜와 연결 일정을 확인해요.")
         .accessibilityIdentifier("expenseDetailsToggle")
     }
 

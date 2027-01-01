@@ -202,7 +202,7 @@ struct JournalEntryRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(spokenLabel)
-        .accessibilityHint("기록을 열어 수정합니다.")
+        .accessibilityHint("기록을 열어 수정해요.")
         .accessibilityIdentifier("journalEntry-" + entry.id.uuidString)
     }
 }
@@ -546,7 +546,7 @@ struct JournalArchive: View {
                     .frame(minHeight: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityHint("이 분류의 지출을 표시합니다.")
+                .accessibilityHint("이 분류의 지출을 표시해요.")
                 .accessibilityAddTraits(subjectFilter == category ? .isSelected : [])
             }
         } header: { Text("월별 지출") }

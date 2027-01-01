@@ -90,7 +90,7 @@ struct WorkoutStickerBook: View {
         .accessibilityValue(event.allDay
             ? Text(event.start, format: .dateTime.month().day().weekday())
             : Text(event.start, format: .dateTime.month().day().weekday().hour().minute()))
-        .accessibilityHint("이 운동 일정과 메모를 엽니다.")
+        .accessibilityHint("이 운동 일정과 메모를 열어요.")
         .accessibilityIdentifier("workoutSticker-" + event.id)
         .transition(.scale(scale: 0.7).combined(with: .opacity))
     }

@@ -102,7 +102,7 @@ enum PaymentImportService {
 
 struct RecordCardPaymentIntent: AppIntent {
     static let title: LocalizedStringResource = "카드 문자로 지출 기록"
-    static let description = IntentDescription("원화 결제 승인 문자에서 시각과 금액, 사용처를 읽어 Dayfold 지출에 기록합니다.")
+    static let description = IntentDescription("원화 결제 승인 문자에서 시각과 금액, 사용처를 읽어 Dayfold 지출에 기록해요.")
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresLocalDeviceAuthentication
 
     @Parameter(title: "결제 문자", description: "수신한 메시지 변수의 ‘콘텐츠’를 선택하세요.",
