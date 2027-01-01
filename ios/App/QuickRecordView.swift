@@ -78,6 +78,7 @@ struct QuickRecordView: View {
                             .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityLabel(recordTitle)
+                            .accessibilityAddTraits(.isHeader)
                     }
                 }
                 ToolbarItem(placement: .cancellationAction) {
