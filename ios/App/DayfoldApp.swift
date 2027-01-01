@@ -1242,6 +1242,8 @@ struct DayfoldHome: View {
                     onClose: { if inWorkoutArchive { workoutSelection = nil } else { closeEditor() } },
                     onDirtyChange: { if inWorkoutArchive { workoutSheetDirty = $0 } else { editorDirty = $0 } },
                     linkedEntries: event.map { event in journalEntries.filter { $0.eventID == event.id } } ?? [],
+                    otherEntries: event?.external == true
+                        ? journalEntries.filter { $0.eventID?.hasPrefix("device:") == true && $0.eventID != event?.id } : [],
                     onAddJournal: event.map { event in {
                         if inWorkoutArchive {
                             archiveDraft = ArchiveDraft(entry: newJournal(kind: .memo, day: event.start, event: event), existing: false)
