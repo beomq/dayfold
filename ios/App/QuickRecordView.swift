@@ -10,7 +10,6 @@ struct WorkoutActivityPicker: View {
                 Text(activity).tag(Optional(activity))
             }
         }
-        .pickerStyle(.menu)
         .accessibilityIdentifier("workoutActivityPicker")
     }
 }
@@ -105,7 +104,6 @@ struct QuickRecordView: View {
                         Label(category.label, systemImage: category.symbol).tag(category)
                     }
                 } label: { Label("분류", systemImage: "square.grid.2x2") }
-                .pickerStyle(.menu)
                 .tint(draft.category.tint)
                 .accessibilityIdentifier("quickCategory")
             }

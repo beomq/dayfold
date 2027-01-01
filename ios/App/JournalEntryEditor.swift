@@ -264,7 +264,6 @@ struct JournalEntryEditor: View {
             Text("선택 안 함").tag("")
             ForEach(expenseCategories, id: \.self) { Text($0).tag($0) }
         }
-        .pickerStyle(.menu)
         .accessibilityIdentifier("journalExpenseCategory")
     }
 

@@ -76,7 +76,6 @@ struct ExpenseSettlementFields: View {
             Picker("정산", selection: $split.mode) {
                 ForEach(ExpenseSplitMode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
             }
-            .pickerStyle(.menu)
             .tint(.secondary)
             .accessibilityIdentifier("expenseSplitMode")
 

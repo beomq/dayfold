@@ -502,7 +502,6 @@ struct JournalArchive: View {
             Text("전체").tag(String?.none)
             ForEach(subjects, id: \.self) { Text($0).tag(Optional($0)) }
         }
-        .pickerStyle(.menu)
         .accessibilityIdentifier("journalSubjectFilter")
     }
 
