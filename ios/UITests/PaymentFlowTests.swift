@@ -42,8 +42,9 @@ final class PaymentFlowTests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
     }
 
+    /// The home screen behind the sheet lists the same payment. It is a scroll view, the payments are a list.
     private func journalRows(merchant: String) -> XCUIElementQuery {
-        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+        app.collectionViews.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
                                          "journalEntry-", merchant))
     }
 
@@ -128,7 +129,7 @@ final class PaymentFlowTests: XCTestCase {
         waitForRemoval(app.buttons["journalSave"])
 
         try openInbox()
-        app.buttons[id].tap()
+        app.collectionViews.buttons[id].tap()
         let amount = app.textFields["journalAmount"]
         XCTAssertTrue(amount.waitForExistence(timeout: 5))
         XCTAssertEqual((amount.value as? String)?.filter(\.isNumber), "12500")
