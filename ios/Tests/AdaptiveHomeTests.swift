@@ -380,6 +380,36 @@ final class AdaptiveHomeTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(25))
         }
     }
+
+    func testARecordFindsItsMovedEventButNeverAnotherOne() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Seoul"))
+        func date(_ day: Int, _ hour: Int, _ minute: Int = 0) throws -> Date {
+            try XCTUnwrap(calendar.date(from: DateComponents(year: 2027, month: 1, day: day, hour: hour, minute: minute)))
+        }
+        func link(_ calendarID: String, _ item: String, from start: Date, on day: Date) -> DeviceCalendars.RecordLink {
+            .init(record: UUID(), eventID: DeviceCalendars.identifier(calendar: calendarID, item: item, occurrence: start), day: day)
+        }
+        // All of them are called "주간 회의" in their calendars. The title is never looked at.
+        let noon = link("work", "meeting", from: try date(5, 12), on: try date(5, 0))
+        let nightBefore = link("work", "meeting", from: try date(4, 23, 59), on: try date(5, 0))
+        let otherCalendar = link("home", "meeting", from: try date(5, 12), on: try date(5, 0))
+        let otherEvent = link("work", "lunch", from: try date(5, 12), on: try date(5, 0))
+        let tooFar = link("work", "meeting", from: try date(7, 12), on: try date(5, 0))
+        let local = DeviceCalendars.RecordLink(record: UUID(), eventID: UUID().uuidString, day: try date(5, 0))
+        let all = [noon, nightBefore, otherCalendar, otherEvent, tooFar, local]
+        let found = DeviceCalendars.earlierLinks(all, calendar: "work", item: "meeting", in: calendar)
+        XCTAssertEqual(Set(found.map(\.record)), [noon.record, nightBefore.record])
+        XCTAssertEqual(DeviceCalendars.earlierLinks(all, calendar: "home", item: "meeting", in: calendar).map(\.record), [otherCalendar.record])
+
+        // An all-day event of Seoul, read after a flight to New York.
+        let allDay = link("work", "holiday", from: try date(5, 0), on: try date(5, 0))
+        var newYork = calendar
+        newYork.timeZone = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
+        let there = DeviceCalendars.RecordLink(record: allDay.record, eventID: allDay.eventID,
+                                               day: try XCTUnwrap(newYork.date(from: DateComponents(year: 2027, month: 1, day: 5))))
+        XCTAssertEqual(DeviceCalendars.earlierLinks([there], calendar: "work", item: "holiday", in: newYork).map(\.record), [allDay.record])
+    }
 }
 
 private struct AdaptiveTestHome: View {

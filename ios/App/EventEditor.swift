@@ -196,6 +196,8 @@ struct EventEditor: View {
     let onClose: () -> Void
     let onDirtyChange: (Bool) -> Void
     let linkedEntries: [JournalEntry]
+    /// Records of other iPhone calendar events. Some may be of this one from before it was moved.
+    let otherEntries: [JournalEntry]
     let onAddJournal: (() -> Void)?
     let onOpenJournal: (JournalEntry) -> Void
 
@@ -215,6 +217,7 @@ struct EventEditor: View {
     @State private var permissionRequest: UUID?
     @State private var permissionMessage: String?
     @State private var systemAllowsReminders: Bool?
+    @State private var movedRecords: Set<UUID> = []
 
     init(
         event: DayEvent?, start: Date, lastCategory: EventCategory, events: [DayEvent], end: Date? = nil,
@@ -222,7 +225,7 @@ struct EventEditor: View {
         onSave: @escaping (DayEvent) throws -> Void,
         onDelete: @escaping (DayEvent) throws -> Void,
         onClose: @escaping () -> Void, onDirtyChange: @escaping (Bool) -> Void = { _ in },
-        linkedEntries: [JournalEntry] = [], onAddJournal: (() -> Void)? = nil,
+        linkedEntries: [JournalEntry] = [], otherEntries: [JournalEntry] = [], onAddJournal: (() -> Void)? = nil,
         onOpenJournal: @escaping (JournalEntry) -> Void = { _ in }, initialPlace: SavedPlace? = nil
     ) {
         self.event = event
@@ -233,6 +236,7 @@ struct EventEditor: View {
         self.onClose = onClose
         self.onDirtyChange = onDirtyChange
         self.linkedEntries = linkedEntries
+        self.otherEntries = otherEntries
         self.onAddJournal = onAddJournal
         self.onOpenJournal = onOpenJournal
         var initial = EventDraft(event: event, start: start, end: end, category: lastCategory)
@@ -320,6 +324,15 @@ struct EventEditor: View {
                 permissionRequest = nil
                 permissionMessage = nil
             }
+        }
+        .task(id: event?.id) {
+            guard let event, readOnly else { return }
+            let links = otherEntries.compactMap { entry in
+                entry.eventID.map { DeviceCalendars.RecordLink(record: entry.id, eventID: $0, day: entry.day) }
+            }
+            guard !links.isEmpty else { return }
+            let found = await DeviceCalendars.movedRecords(of: event, among: links)
+            if !Task.isCancelled { movedRecords = found }
         }
         .task(id: checkSystemPermission) {
             guard checkSystemPermission else { return }
@@ -419,7 +432,7 @@ struct EventEditor: View {
 
     private var journalSection: some View {
         Section("이 일정의 기록") {
-            ForEach(linkedEntries) { entry in
+            ForEach(linkedEntries + otherEntries.filter { movedRecords.contains($0.id) }) { entry in
                 JournalEntryRow(entry: entry, showsDate: true, onOpen: onOpenJournal)
                     .accessibilityIdentifier("eventJournal-" + entry.id.uuidString)
             }
