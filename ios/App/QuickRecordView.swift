@@ -45,6 +45,7 @@ struct QuickRecordView: View {
     }
 
     private var dirty: Bool { draft != original }
+    private var recordTitle: String { fixesCategory ? "운동 기록 추가" : "방금 한 일 기록" }
 
     var body: some View {
         NavigationStack {
@@ -63,9 +64,16 @@ struct QuickRecordView: View {
                 .scrollDismissesKeyboard(.interactively)
                 saveBar
             }
-            .navigationTitle(fixesCategory ? "운동 기록 추가" : "방금 한 일 기록")
+            .navigationTitle(recordTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .title) {
+                    Text(recordTitle)
+                        .font(.headline)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 ToolbarItem(placement: .cancellationAction) {
                     Button("취소") {
                         if dirty { confirmingDiscard = true } else { onClose() }
