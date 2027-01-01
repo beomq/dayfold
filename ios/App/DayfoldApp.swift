@@ -738,6 +738,8 @@ struct DayfoldHome: View {
                     .accessibilityLabel("더보기")
                 }
                 .font(.body.weight(.semibold))
+                // Two 44-point buttons stand side by side. Larger symbols run into each other.
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 .dayfoldGlass(in: Capsule(), tint: .dayfoldGlassTint)
             }
         }
