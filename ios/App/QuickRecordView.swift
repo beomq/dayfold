@@ -26,6 +26,7 @@ struct QuickRecordView: View {
     @State private var draft: QuickRecordDraft
     @State private var original: QuickRecordDraft
     @State private var confirmingDiscard = false
+    @State private var narrowColumn = false
     @State private var errorMessage: String?
     @State private var isSaving = false
 
@@ -44,6 +45,7 @@ struct QuickRecordView: View {
     }
 
     private var dirty: Bool { draft != original }
+    private var recordTitle: String { fixesCategory ? "운동 기록 추가" : "방금 한 일 기록" }
 
     var body: some View {
         NavigationStack {
@@ -62,9 +64,22 @@ struct QuickRecordView: View {
                 .scrollDismissesKeyboard(.interactively)
                 saveBar
             }
-            .navigationTitle(fixesCategory ? "운동 기록 추가" : "방금 한 일 기록")
+            .onGeometryChange(for: Bool.self) { $0.size.width < 300 } action: { narrowColumn = $0 }
+            .navigationTitle(recordTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                if narrowColumn {
+                    ToolbarItem(placement: .title) {
+                        // 줄이 바뀌어도 ‘한 일’은 붙여 둔다.
+                        Text(recordTitle.replacing("한 일", with: "한\u{00A0}일"))
+                            .font(.headline)
+                            .multilineTextAlignment(.center)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityLabel(recordTitle)
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                }
                 ToolbarItem(placement: .cancellationAction) {
                     Button("취소") {
                         if dirty { confirmingDiscard = true } else { onClose() }
