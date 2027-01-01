@@ -49,7 +49,6 @@ struct WorkoutCalendarSync: View {
                                             Text("\(time) · \(event.title)에 연결").tag(WorkoutImportChoice.link(event.id))
                                         }
                                     }
-                                    .pickerStyle(.menu)
                                 }
                                 .padding(.vertical, 4)
                             }

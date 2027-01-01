@@ -111,7 +111,6 @@ struct LessonPurchaseView: View {
                     Picker("결제 기록", selection: $paymentMode) {
                         ForEach(LessonPaymentMode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                     }
-                    .pickerStyle(.menu)
                     .accessibilityIdentifier("lessonPaymentMode")
                     if paymentMode == .new {
                         numberField("결제액", text: $amount, unit: "원", field: .amount,
