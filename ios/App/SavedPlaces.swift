@@ -42,6 +42,17 @@ struct SavedPlace: Identifiable, Codable, Equatable {
     }
 }
 
+/// A deleted place and the places that stood before it, so it can return to the same spot in a newer list.
+struct RemovedPlace: Equatable {
+    let place: SavedPlace
+    fileprivate let preceding: Set<UUID>
+
+    /// The place itself, or the same one saved again in that group. Then there is nothing left to restore.
+    func match(in places: [SavedPlace]) -> SavedPlace? {
+        places.first { $0.id == place.id || ($0.group == place.group && $0.isSameSite(as: place)) }
+    }
+}
+
 enum SavedPlacesStore {
     private static let lock = NSLock()
     private enum StoreError: LocalizedError {
@@ -49,9 +60,15 @@ enum SavedPlacesStore {
         var errorDescription: String? {
             switch self {
             case .invalid: return "장소 이름과 위치를 확인해 주세요."
-            case .damaged: return "저장한 장소를 읽지 못했어요. 기기를 잠금 해제한 뒤 다시 열어 주세요."
+            case .damaged: return "저장한 장소 파일이 손상돼 읽지 못했어요. 파일은 그대로 있어요."
             }
         }
+    }
+
+    static func message(for error: Error, unlocked: Bool) -> String {
+        if let known = error as? StoreError { return known.localizedDescription }
+        return unlocked ? "장소 파일을 읽거나 쓰지 못했어요. 파일은 그대로 있어요."
+            : "기기가 잠겨 있어 장소 파일을 열지 못했어요. 잠금을 해제한 뒤 다시 시도해 주세요."
     }
 
     private static func url() throws -> URL {
@@ -62,7 +79,8 @@ enum SavedPlacesStore {
 
     static func load() throws -> [SavedPlace] { try load(at: url()) }
     static func save(_ place: SavedPlace) throws -> [SavedPlace] { try save(place, at: url()) }
-    static func delete(_ id: UUID) throws -> [SavedPlace] { try delete(id, at: url()) }
+    static func delete(_ id: UUID) throws -> (places: [SavedPlace], removed: RemovedPlace?) { try delete(id, at: url()) }
+    static func restore(_ removed: RemovedPlace) throws -> [SavedPlace] { try restore(removed, at: url()) }
 
     static func load(at url: URL) throws -> [SavedPlace] {
         do {
@@ -94,12 +112,24 @@ enum SavedPlacesStore {
         return places
     }
 
-    static func delete(_ id: UUID, at url: URL) throws -> [SavedPlace] {
+    static func delete(_ id: UUID, at url: URL) throws -> (places: [SavedPlace], removed: RemovedPlace?) {
         lock.lock()
         defer { lock.unlock() }
         var places = try load(at: url)
-        guard let index = places.firstIndex(where: { $0.id == id }) else { return places }
-        places.remove(at: index)
+        guard let index = places.firstIndex(where: { $0.id == id }) else { return (places, nil) }
+        let removed = RemovedPlace(place: places.remove(at: index), preceding: Set(places[..<index].map(\.id)))
+        try persist(places, at: url)
+        return (places, removed)
+    }
+
+    // The latest list wins: places added or removed since the deletion stay as they are.
+    static func restore(_ removed: RemovedPlace, at url: URL) throws -> [SavedPlace] {
+        lock.lock()
+        defer { lock.unlock() }
+        var places = try load(at: url)
+        guard removed.match(in: places) == nil else { return places }
+        let previous = places.lastIndex(where: { removed.preceding.contains($0.id) })
+        places.insert(removed.place, at: previous.map { $0 + 1 } ?? 0)
         try persist(places, at: url)
         return places
     }

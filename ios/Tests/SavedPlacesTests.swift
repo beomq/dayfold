@@ -84,4 +84,75 @@ final class SavedPlacesTests: XCTestCase {
         XCTAssertThrowsError(try SavedPlacesStore.delete(UUID(), at: url))
         XCTAssertEqual(try Data(contentsOf: url), broken)
     }
+
+    func testDeletedPlacesReturnToTheirSpotsWithoutDisturbingNewerOnes() throws {
+        let url = temporaryFile()
+        let first = place("도서관")
+        let walk = place(latitude: 37.5, longitude: 127.02)
+        let work = place(latitude: 37.5, longitude: 127.02, group: "회사 모임")
+        for saved in [first, walk, work] { _ = try SavedPlacesStore.save(saved, at: url) }
+        let removedFirst = try XCTUnwrap(SavedPlacesStore.delete(first.id, at: url).removed)
+        let removedWalk = try XCTUnwrap(SavedPlacesStore.delete(walk.id, at: url).removed)
+        XCTAssertNil(try SavedPlacesStore.delete(walk.id, at: url).removed)
+        let added = place("전망대")
+        _ = try SavedPlacesStore.save(added, at: url)
+
+        _ = try SavedPlacesStore.restore(removedWalk, at: url)
+        _ = try SavedPlacesStore.restore(removedWalk, at: url)
+        _ = try SavedPlacesStore.restore(removedFirst, at: url)
+        XCTAssertEqual(try SavedPlacesStore.load(at: url), [first, walk, work, added])
+    }
+
+    func testMiddlePlaceReturnsBehindTheNearestEarlierPlaceThatIsLeft() throws {
+        let url = temporaryFile()
+        let all = ["도서관", "공방", "책방", "찻집"].map { place($0) }
+        for saved in all { _ = try SavedPlacesStore.save(saved, at: url) }
+        let third = try XCTUnwrap(SavedPlacesStore.delete(all[2].id, at: url).removed)
+        XCTAssertNil(third.match(in: try SavedPlacesStore.load(at: url)))
+        XCTAssertEqual(try SavedPlacesStore.restore(third, at: url), all)
+
+        let again = try XCTUnwrap(SavedPlacesStore.delete(all[2].id, at: url).removed)
+        _ = try SavedPlacesStore.delete(all[1].id, at: url)
+        XCTAssertEqual(try SavedPlacesStore.restore(again, at: url), [all[0], all[2], all[3]])
+    }
+
+    func testLastPlaceReturnsAndAnEqualPlaceSavedMeanwhileIsNotDuplicated() throws {
+        let url = temporaryFile()
+        let only = place()
+        _ = try SavedPlacesStore.save(only, at: url)
+        let result = try SavedPlacesStore.delete(only.id, at: url)
+        XCTAssertTrue(result.places.isEmpty)
+        let removed = try XCTUnwrap(result.removed)
+        XCTAssertEqual(try SavedPlacesStore.restore(removed, at: url), [only])
+
+        _ = try SavedPlacesStore.delete(only.id, at: url)
+        let again = place()
+        _ = try SavedPlacesStore.save(again, at: url)
+        XCTAssertEqual(removed.match(in: try SavedPlacesStore.load(at: url)), again)
+        XCTAssertEqual(try SavedPlacesStore.restore(removed, at: url), [again])
+    }
+
+    func testRestoringLeavesAFileDamagedMeanwhileUntouched() throws {
+        let url = temporaryFile()
+        let only = place()
+        _ = try SavedPlacesStore.save(only, at: url)
+        let removed = try XCTUnwrap(SavedPlacesStore.delete(only.id, at: url).removed)
+        let broken = Data("{".utf8)
+        try broken.write(to: url)
+        XCTAssertThrowsError(try SavedPlacesStore.restore(removed, at: url))
+        XCTAssertEqual(try Data(contentsOf: url), broken)
+    }
+
+    func testOnlyALockedDeviceIsToldToUnlock() throws {
+        let url = temporaryFile()
+        try Data("{".utf8).write(to: url)
+        XCTAssertThrowsError(try SavedPlacesStore.load(at: url)) { damaged in
+            for unlocked in [true, false] {
+                XCTAssertFalse(SavedPlacesStore.message(for: damaged, unlocked: unlocked).contains("잠금"))
+            }
+        }
+        let denied = CocoaError(.fileReadNoPermission)
+        XCTAssertTrue(SavedPlacesStore.message(for: denied, unlocked: false).contains("잠금"))
+        XCTAssertFalse(SavedPlacesStore.message(for: denied, unlocked: true).contains("잠금"))
+    }
 }
