@@ -359,7 +359,7 @@ final class JournalFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["expenseInboxImport"].exists)
         closeLibrary("전체 결제 내역")
         for (kind, title) in [("interview", "면접 기록"), ("expense", "월별 지출 분석"), ("reading", "독서 기록"),
-                              ("memo", "메모"), ("all", "기록 보관함")] {
+                              ("memo", "메모"), ("all", "전체 생활 기록")] {
             selectLibrary(kind)
             XCTAssertTrue(archiveList.waitForExistence(timeout: 5))
             XCTAssertEqual(archiveList.buttons["journalFilter-all"].exists, kind == "all")

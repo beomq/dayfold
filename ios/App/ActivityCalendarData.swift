@@ -26,7 +26,7 @@ struct ActivityCalendarSummary {
         var deferred = 0
 
         var accessibilityValue: String {
-            [(completed, "완료"), (planned, "예정"), (skipped, "건너뜀"), (deferred, "이월")]
+            [(completed, "완료"), (planned, "예정"), (skipped, "건너뜀"), (deferred, "미룸")]
                 .filter { $0.0 > 0 }.map { "\($0.1) \($0.0)건" }.joined(separator: ", ")
         }
 

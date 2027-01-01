@@ -140,7 +140,7 @@ struct ExpenseCalendarView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain).font(.subheadline)
-            .accessibilityHint("승인 문자를 가져오거나 결제를 약속에 연결합니다.")
+            .accessibilityHint("승인 문자를 가져오거나 결제를 약속에 연결해요.")
             .accessibilityIdentifier("expenseCalendarInbox")
         }
     }

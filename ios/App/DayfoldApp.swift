@@ -1513,7 +1513,7 @@ struct DayfoldHome: View {
     private func display(_ event: DayEvent?) {
         guard let event else {
             sheet = nil
-            errorMessage = "일정이 삭제되었거나 캘린더에서 볼 수 없습니다."
+            errorMessage = "일정이 삭제됐거나 캘린더에서 볼 수 없어요."
             return
         }
         sheet = nil
@@ -1538,7 +1538,7 @@ func mergeEventEdit(_ edited: DayEvent, original: DayEvent, latest: DayEvent, no
 
 private enum EditError: LocalizedError {
     case changed
-    var errorDescription: String? { "일정이 변경되었습니다. 최신 일정을 다시 열어 주세요." }
+    var errorDescription: String? { "일정이 변경됐어요. 최신 일정을 다시 열어 주세요." }
 }
 
 private struct EventSearch: View {

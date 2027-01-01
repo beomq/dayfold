@@ -634,7 +634,7 @@ struct AgendaView: View {
                 .padding(13).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityHint("이 날짜의 독서 달력을 엽니다.")
+            .accessibilityHint("이 날짜의 독서 달력을 열어요.")
             .accessibilityIdentifier(row.entry.map { "journalEntry-" + $0.id.uuidString } ?? ("agendaReading-" + row.id))
         }
     }
@@ -1155,7 +1155,7 @@ private struct DayPlanCard: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(Color.dayfoldAccent)
-            .accessibilityHint("오전 9시부터 밤 9시 사이의 첫 빈 시간으로 일정을 작성합니다.")
+            .accessibilityHint("오전 9시부터 밤 9시 사이의 첫 빈 시간으로 일정을 작성해요.")
             .accessibilityIdentifier("planFreeBlock")
         } else {
             Text("오전 9시부터 밤 9시 사이에 남은 25분이 없어요.")

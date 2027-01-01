@@ -110,7 +110,7 @@ struct RoutineManager: View {
                     .frame(minHeight: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityHint("루틴을 편집합니다.")
+                .accessibilityHint("루틴을 편집해요.")
                 .accessibilityIdentifier("routineManageEntry-" + routine.id.uuidString)
             }
             .overlay {

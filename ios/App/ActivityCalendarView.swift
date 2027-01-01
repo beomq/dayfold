@@ -36,7 +36,7 @@ struct ActivityCalendarView: View {
                 }, monthExpanded: twoColumns ? nil : $monthExpanded)
                 if showsMonth && (!summary.completed.isEmpty || summary.skipped > 0 || summary.deferred > 0) {
                     let totals = [(summary.completed.values.reduce(0, +), "✓ 완료"),
-                                  (summary.skipped, "− 건너뜀"), (summary.deferred, "→ 이월")]
+                                  (summary.skipped, "− 건너뜀"), (summary.deferred, "→ 미룸")]
                     Text(totals.filter { $0.0 > 0 }.map { "\($0.1) \($0.0)회" }.joined(separator: "   "))
                         .font(.footnote.weight(.medium)).foregroundStyle(.secondary)
                         .accessibilityLabel("이달의 활동")

@@ -115,9 +115,9 @@ final class ActivityLessonFlowTests: XCTestCase {
         expect(check, value: "야근")
 
         tap(app.buttons["activityDateNext"])
-        expect(check, value: "이월")
+        expect(check, value: "미룸")
         XCTAssertEqual(buttons(prefix: "activityCheck-", containing: title).count, 1,
-                       "반복일과 이월일이 겹치면 한 번만 표시합니다.")
+                       "반복일과 미룬 날이 겹치면 한 번만 표시합니다.")
         app.terminate()
         app.launch()
         openActivity()

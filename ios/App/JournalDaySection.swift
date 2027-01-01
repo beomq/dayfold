@@ -202,7 +202,7 @@ struct JournalEntryRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(spokenLabel)
-        .accessibilityHint("기록을 열어 수정합니다.")
+        .accessibilityHint("기록을 열어 수정해요.")
         .accessibilityIdentifier("journalEntry-" + entry.id.uuidString)
     }
 }
@@ -458,7 +458,7 @@ struct JournalArchive: View {
             .onChange(of: selectedFilterExists, initial: true) { _, exists in
                 if !exists { subjectFilter = nil }
             }
-            .navigationTitle(fixedKind == .expense ? RecordLibrary.expense.title : fixedKind?.archiveTitle ?? "기록 보관함")
+            .navigationTitle(fixedKind == .expense ? RecordLibrary.expense.title : fixedKind?.archiveTitle ?? RecordLibrary.all.title)
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
                         prompt: fixedKind?.archiveSearchPrompt ?? "회사, 책, 일정, 기록 내용")
@@ -546,7 +546,7 @@ struct JournalArchive: View {
                     .frame(minHeight: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityHint("이 분류의 지출을 표시합니다.")
+                .accessibilityHint("이 분류의 지출을 표시해요.")
                 .accessibilityAddTraits(subjectFilter == category ? .isSelected : [])
             }
         } header: { Text("월별 지출") }

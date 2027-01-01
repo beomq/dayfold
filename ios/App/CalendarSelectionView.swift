@@ -32,7 +32,7 @@ struct CalendarSelectionView: View {
                 if calendars.isEmpty {
                     Section {
                         ContentUnavailableView("표시할 캘린더가 없어요", systemImage: "calendar",
-                                               description: Text("iPhone에 캘린더 계정을 추가하면 여기에 나타나요."))
+                                               description: Text("아이폰에 캘린더 계정을 추가하면 여기에 나타나요."))
                     }
                 } else {
                     Section {
@@ -67,7 +67,7 @@ struct CalendarSelectionView: View {
                         Button {
                             Task { await requestPermission() }
                         } label: {
-                            Label(requesting ? "권한 확인 중…" : "iPhone 캘린더 연결", systemImage: "calendar.badge.plus")
+                            Label(requesting ? "권한 확인 중…" : "아이폰 캘린더 연결", systemImage: "calendar.badge.plus")
                         }
                         .disabled(requesting)
                     }
@@ -101,9 +101,9 @@ struct CalendarSelectionView: View {
 
     private var googleInstructions: String {
         if #available(iOS 18, *) {
-            return "iPhone 설정 → 앱 → 캘린더 → 캘린더 계정에서 Google 계정을 추가하고 ‘캘린더’를 켜세요. 이 화면으로 돌아와 표시할 캘린더를 선택하세요."
+            return "아이폰 설정 → 앱 → 캘린더 → 캘린더 계정에서 Google 계정을 추가하고 ‘캘린더’를 켜세요. 이 화면으로 돌아와 표시할 캘린더를 선택하세요."
         }
-        return "iPhone 설정 → 캘린더 → 계정에서 Google 계정을 추가하고 ‘캘린더’를 켜세요. 이 화면으로 돌아와 표시할 캘린더를 선택하세요."
+        return "아이폰 설정 → 캘린더 → 계정에서 Google 계정을 추가하고 ‘캘린더’를 켜세요. 이 화면으로 돌아와 표시할 캘린더를 선택하세요."
     }
 
     // Nothing is removed by itself: an account can come back.
@@ -131,7 +131,7 @@ struct CalendarSelectionView: View {
 
     private func save(_ updated: Set<String>) {
         guard DeviceCalendars.saveSelection(updated) else {
-            errorMessage = "캘린더 선택을 저장하지 못했어요. 앱의 공유 저장소 설정을 확인해 주세요."
+            errorMessage = "캘린더 선택을 저장하지 못했어요. 앱을 완전히 닫았다가 다시 시도해 주세요."
             return
         }
         errorMessage = nil
@@ -157,7 +157,7 @@ struct CalendarSelectionView: View {
             _ = try await store.requestFullAccessToEvents()
             errorMessage = nil
         } catch {
-            errorMessage = "캘린더 접근을 요청하지 못했어요. iPhone 설정에서 Dayfold의 캘린더 권한을 확인해 주세요."
+            errorMessage = "캘린더 접근을 요청하지 못했어요. 아이폰 설정에서 Dayfold의 캘린더 권한을 확인해 주세요."
         }
         refresh()
     }

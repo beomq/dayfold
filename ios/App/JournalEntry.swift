@@ -136,7 +136,7 @@ enum JournalStore {
             let fields = try decoder.container(keyedBy: CodingKeys.self)
             version = try fields.decode(Int.self, forKey: .version)
             guard (1...6).contains(version) else {
-                throw NewerFormatError(errorDescription: "더 새로운 버전에서 저장한 기록입니다. 앱을 업데이트해 주세요.")
+                throw NewerFormatError(errorDescription: "더 새로운 버전에서 저장한 기록이에요. 앱을 업데이트해 주세요.")
             }
             entries = try fields.decode([JournalEntry].self, forKey: .entries)
             if version >= 2 { state = try fields.decode(RoutineState.self, forKey: .state) }
@@ -177,9 +177,9 @@ enum JournalStore {
         case corrupt, invalidEntry, conflict, unavailableRoutineDay
         var errorDescription: String? {
             switch self {
-            case .corrupt: return "저장된 기록을 읽을 수 없습니다. 원본 파일은 보존했습니다."
+            case .corrupt: return "저장된 기록을 읽을 수 없어요. 원본 파일은 보존했어요."
             case .invalidEntry: return "기록의 필수 내용을 확인해 주세요."
-            case .conflict: return "이 기록이 변경되었습니다. 최신 기록을 다시 열어 주세요."
+            case .conflict: return "이 기록이 변경됐어요. 최신 기록을 다시 열어 주세요."
             case .unavailableRoutineDay: return "오늘까지 예정된 날짜에만 루틴을 완료할 수 있어요."
             }
         }
@@ -476,7 +476,7 @@ private enum RoutineDayError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .destinationRecorded: "선택한 날짜에 이 활동의 기록이 있어요. 다른 날을 골라 주세요."
-        case .destinationHasHistory: "이월한 날에 남긴 기록을 먼저 취소해 주세요."
+        case .destinationHasHistory: "미룬 날에 남긴 기록을 먼저 취소해 주세요."
         }
     }
 }

@@ -150,7 +150,7 @@ struct RoleMonthGrid<Summary: View>: View {
             .buttonStyle(.plain)
             .accessibilityLabel(title)
             .accessibilityValue(showsWeek ? "주간" : "월간")
-            .accessibilityHint(showsWeek ? "한 달 전체를 펼칩니다." : "선택한 주만 표시합니다.")
+            .accessibilityHint(showsWeek ? "한 달 전체를 펼쳐요." : "선택한 주만 표시해요.")
             .accessibilityIdentifier("activityCalendarPeriodToggle")
         } else {
             heading

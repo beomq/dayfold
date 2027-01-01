@@ -6,7 +6,7 @@ extension RoutineCheck {
         switch outcome {
         case .completed: return "완료"
         case .skipped: status = "건너뜀"
-        case .deferred: status = deferredToDay.map { $0 + "로 이월" } ?? "이월"
+        case .deferred: status = deferredToDay.map { DayRoutine.monthDay($0) + "로 미룸" } ?? "미룸"
         }
         return [status, reason].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
@@ -32,8 +32,8 @@ struct ActivityDayRow: View {
     private var origins: String? {
         let key = DayRoutine.dayKey(day, calendar: agendaCalendar)
         let dates = state.checks.filter { $0.routineID == routine.id && $0.deferredToDay == key }
-            .map(\.day).sorted()
-        return dates.isEmpty ? nil : dates.joined(separator: ", ") + "에서 이월"
+            .map(\.day).sorted().map(DayRoutine.monthDay)
+        return dates.isEmpty ? nil : dates.joined(separator: ", ") + "에서 미룸"
     }
 
     private var icon: String {
@@ -98,7 +98,7 @@ struct ActivityDayRow: View {
                                  routine.isReading && routine.bookTitle != routine.title ? routine.bookTitle : nil]
                 .compactMap { $0 }.joined(separator: ", "))
             .accessibilityValue(accessibilityStatus)
-            .accessibilityHint(!editable ? "" : (check == nil ? "이 날짜에 활동을 체크합니다." : "이 날짜의 체크를 취소합니다."))
+            .accessibilityHint(!editable ? "" : (check == nil ? "이 날짜에 활동을 체크해요." : "이 날짜의 체크를 취소해요."))
             .accessibilityIdentifier((inLibrary ? "activityCheck-" : "routineCheck-") + routine.id.uuidString)
             if routine.archivedDay == nil {
                 Menu {
@@ -315,7 +315,7 @@ struct ActivityLibrary: View {
                                         .frame(minHeight: 44)
                                 }
                                 .buttonStyle(.plain)
-                                .accessibilityHint("일정과 반복 요일을 편집합니다.")
+                                .accessibilityHint("일정과 반복 요일을 편집해요.")
                             }
                         }
                     }

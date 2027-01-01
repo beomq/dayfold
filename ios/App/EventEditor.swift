@@ -543,7 +543,7 @@ struct EventEditor: View {
                 Text("시작을 미래로 옮기면 이 일정의 스티커가 지워져요.")
             }
             if draft.healthWorkoutID != nil {
-                Text("건강 앱에서 가져온 \(draft.schedule.start, format: .dateTime.month().day()) 운동이에요. 일정 날짜를 바꾸면 건강 기록 연결이 해제됩니다.")
+                Text("건강 앱에서 가져온 \(draft.schedule.start, format: .dateTime.month().day()) 운동이에요. 일정 날짜를 바꾸면 건강 기록 연결이 해제돼요.")
                     .accessibilityIdentifier("linkedWorkoutSource")
             }
         }
