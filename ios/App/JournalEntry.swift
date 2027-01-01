@@ -135,7 +135,9 @@ enum JournalStore {
         init(from decoder: Decoder) throws {
             let fields = try decoder.container(keyedBy: CodingKeys.self)
             version = try fields.decode(Int.self, forKey: .version)
-            guard (1...6).contains(version) else { throw StoreError.unsupportedVersion }
+            guard (1...6).contains(version) else {
+                throw NewerFormatError(errorDescription: "더 새로운 버전에서 저장한 기록입니다. 앱을 업데이트해 주세요.")
+            }
             entries = try fields.decode([JournalEntry].self, forKey: .entries)
             if version >= 2 { state = try fields.decode(RoutineState.self, forKey: .state) }
             if version >= 5 { lessons = try fields.decode([LessonPass].self, forKey: .lessons) }
@@ -172,11 +174,10 @@ enum JournalStore {
     }
 
     private enum StoreError: LocalizedError {
-        case corrupt, unsupportedVersion, invalidEntry, conflict, unavailableRoutineDay
+        case corrupt, invalidEntry, conflict, unavailableRoutineDay
         var errorDescription: String? {
             switch self {
             case .corrupt: return "저장된 기록을 읽을 수 없습니다. 원본 파일은 보존했습니다."
-            case .unsupportedVersion: return "더 새로운 버전에서 저장한 기록입니다. 앱을 업데이트해 주세요."
             case .invalidEntry: return "기록의 필수 내용을 확인해 주세요."
             case .conflict: return "이 기록이 변경되었습니다. 최신 기록을 다시 열어 주세요."
             case .unavailableRoutineDay: return "오늘까지 예정된 날짜에만 루틴을 완료할 수 있어요."
@@ -198,8 +199,8 @@ enum JournalStore {
 
     static func load() throws -> [JournalEntry] { try load(from: fileURL()) }
 
-    static func snapshot() throws -> (entries: [JournalEntry], routines: RoutineState, lessons: [LessonPass]) {
-        let file = try read(at: fileURL())
+    static func snapshot(at url: URL? = nil) throws -> (entries: [JournalEntry], routines: RoutineState, lessons: [LessonPass]) {
+        let file = try read(at: url ?? fileURL())
         return (file.entries, file.state, file.lessons)
     }
 

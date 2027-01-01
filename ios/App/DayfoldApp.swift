@@ -205,9 +205,15 @@ private enum HomeAction {
     case today
 }
 
-private struct CalendarQuery: Equatable {
+struct CalendarQuery: Equatable {
     let startOfMonth: Date
     let revision: Int
+
+    /// Reading the same month and calendars again, as after coming back, keeps the last result until the new one is there.
+    func canShow(_ loaded: CalendarQuery?, readFor readIDs: Set<String>?, selectedIDs: Set<String>) -> Bool {
+        guard let loaded else { return false }
+        return loaded == self || loaded.startOfMonth == startOfMonth && readIDs == selectedIDs
+    }
 
     var window: DateInterval? {
         let cal = Calendar.current
@@ -218,8 +224,131 @@ private struct CalendarQuery: Equatable {
 }
 
 struct HomeRefreshState {
+    enum LocalSource: String, CaseIterable {
+        case events = "일정"
+        case journal = "생활 기록"
+    }
+
+    enum ReadFailure { case unreadable, newerFormat }
+
+    /// What the home says about the files it could not read, and which of them are worth another try.
+    struct ReadNotice: Equatable {
+        let title: String
+        let details: [String]
+        let retries: [LocalSource]
+    }
+
+    // No result yet, a failed read, and a successful empty read are different.
+    private enum ReadResult: Equatable { case loaded, failed(ReadFailure) }
+    private var reads: [LocalSource: ReadResult] = [:]
+    private(set) var showsReadAlert = false
+    var localEvents: [DayEvent] = []
+    var journalEntries: [JournalEntry] = []
+    var routineState = RoutineState()
+    private(set) var lessonPasses: [LessonPass] = []
+
+    var failedSources: [LocalSource] { LocalSource.allCases.filter { failure(of: $0) != nil } }
+    var localEventsLoaded: Bool { reads[.events] == .loaded }
+    var journalLoaded: Bool { reads[.journal] == .loaded }
+
+    mutating func dismissReadAlert() {
+        showsReadAlert = false
+    }
+
+    var hasJournalRows: Bool { !journalEntries.isEmpty || !routineState.routines.isEmpty || !lessonPasses.isEmpty }
+
+    func hasEvents(in period: DateInterval, hiding hidden: Set<EventCategory> = []) -> Bool {
+        localEvents.contains { $0.start < period.end && $0.end > period.start && !hidden.contains($0.category) }
+    }
+
+    /// Whether anything is known about workouts, now or from an earlier read. Otherwise a count would be made up.
+    var knowsWorkouts: Bool { localEventsLoaded || localEvents.contains { $0.category == .exercise } }
+
+    enum OpenedEvent: Equatable { case found(DayEvent), gone, unread }
+
+    /// An event is only gone if the file was read and it is not in there.
+    func openedEvent(_ id: String) -> OpenedEvent {
+        guard localEventsLoaded else { return .unread }
+        return localEvents.first { $0.id == id }.map(OpenedEvent.found) ?? .gone
+    }
+
+    private func failure(of source: LocalSource) -> ReadFailure? {
+        guard case let .failed(failure) = reads[source] else { return nil }
+        return failure
+    }
+
+    /// `shown` are the sources with rows on the screen, which are then older than the file.
+    func readNotice(showing shown: Set<LocalSource> = []) -> ReadNotice? {
+        let failed = failedSources
+        guard !failed.isEmpty else { return nil }
+        func names(_ sources: [LocalSource]) -> String { sources.map(\.rawValue).joined(separator: "과 ") }
+        let newer = failed.filter { failure(of: $0) == .newerFormat }, retries = failed.filter { !newer.contains($0) }
+        let update = "더 새로운 Dayfold에서 저장했어요. 앱을 업데이트해야 볼 수 있어요."
+        var details: [String] = []
+        if retries.isEmpty {
+            details.append(update)
+        } else if !newer.isEmpty {
+            details += ["\(names(newer))은 \(update)", "\(names(retries))은 저장된 내용을 확인하지 못했어요."]
+        }
+        details.append("저장된 파일은 그대로 있어요.")
+        let old = failed.filter(shown.contains)
+        if !old.isEmpty { details.append("마지막으로 읽은 \(names(old))을 표시하고 있어요.") }
+        return ReadNotice(title: "저장한 \(names(failed))을 읽지 못했어요", details: details, retries: retries)
+    }
+
+    enum AgendaState: Equatable {
+        case localFailure, loading, partial, complete
+    }
+
+    func agendaState(queryLoaded: Bool, loadedSelection: Set<String>?, selectedIDs: Set<String>) -> AgendaState {
+        guard failedSources.isEmpty else { return .localFailure }
+        guard localEventsLoaded, journalLoaded, queryLoaded else { return .loading }
+        return missesCalendars(queryLoaded: queryLoaded, loadedSelection: loadedSelection, selectedIDs: selectedIDs)
+            ? .partial : .complete
+    }
+
+    /// A finished query can still be missing one or more selected calendars, whatever became of the local files.
+    func missesCalendars(queryLoaded: Bool, loadedSelection: Set<String>?, selectedIDs: Set<String>) -> Bool {
+        queryLoaded && !selectedIDs.isEmpty && loadedSelection != selectedIDs
+    }
+
+    private mutating func record(_ result: ReadResult, for source: LocalSource) {
+        reads[source] = result
+        if result != .loaded { showsReadAlert = true }
+        else if failedSources.isEmpty { showsReadAlert = false }
+    }
+
+    private mutating func record(_ error: Error, for source: LocalSource) {
+        record(.failed(error is NewerFormatError ? .newerFormat : .unreadable), for: source)
+    }
+
+    /// A save reads the whole file first, so its success also ends an earlier failure.
+    mutating func savedEvents(_ events: [DayEvent]) {
+        localEvents = events
+        record(.loaded, for: .events)
+    }
+
+    mutating func reloadEvents(_ load: () throws -> [DayEvent]) {
+        do {
+            localEvents = try load()
+            record(.loaded, for: .events)
+        } catch {
+            record(error, for: .events)
+        }
+    }
+
+    mutating func reloadJournal(_ load: () throws -> (entries: [JournalEntry], routines: RoutineState, lessons: [LessonPass])) {
+        do {
+            (journalEntries, routineState, lessonPasses) = try load()
+            record(.loaded, for: .journal)
+        } catch {
+            record(error, for: .journal)
+        }
+    }
+
     var localChanged = true
     var calendarChanged = false
+    var isLocked = false
     private var lastCalendarAccess: Bool?
     var hasActivated: Bool { lastCalendarAccess != nil }
 
@@ -231,7 +360,8 @@ struct HomeRefreshState {
 
     mutating func activate(unlocked: Bool, calendarAccess: Bool, calendarsSelected: Bool)
         -> (readLocal: Bool, refreshCalendar: Bool) {
-        let readLocal = unlocked && localChanged
+        isLocked = !unlocked
+        let readLocal = unlocked && (localChanged || !failedSources.isEmpty)
         // The view requests its initial month as soon as the first activation completes.
         let accessChanged = lastCalendarAccess.map { $0 != calendarAccess } ?? false
         let refreshCalendar = calendarsSelected && (calendarChanged || accessChanged)
@@ -249,6 +379,21 @@ private extension EnvironmentValues {
     }
 }
 
+/// It belongs to whatever is in front: a sheet would hide an alert of the home.
+private struct NoticeAlert: ViewModifier {
+    let message: String?
+    let onClose: () -> Void
+
+    func body(content: Content) -> some View {
+        // Once the message has moved to another place, the alert that goes away here must not erase it.
+        content.alert("Dayfold", isPresented: Binding(get: { message != nil }, set: { if !$0, message != nil { onClose() } })) {
+            Button("확인", action: onClose)
+        } message: {
+            Text(message ?? "")
+        }
+    }
+}
+
 struct DayfoldHome: View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.horizontalSizeClass) private var widthClass
@@ -258,15 +403,12 @@ struct DayfoldHome: View {
     @State private var selectedDay = Date()
     @State private var calendarRole = CalendarRole.all
     @State private var hiddenCategories: Set<EventCategory> = []
-    @State private var localEvents: [DayEvent] = []
-    @State private var localEventsLoaded = false
     @State private var deviceEvents: [DayEvent] = []
-    @State private var journalEntries: [JournalEntry] = []
-    @State private var routineState = RoutineState()
-    @State private var lessonPasses: [LessonPass] = []
     @State private var activityReadingArchive = false
     @State private var featureDraftDirty = false
     @State private var sheet: HomeSheet?
+    // It stays in front for a moment after `sheet` is nil. An alert shown then would close with it.
+    @State private var sheetInFront = false
     @State private var showingPaymentImport = false
     @State private var catalogSelection: RecordLibrary?
     @State private var workoutSelection: WorkoutSelection?
@@ -284,6 +426,7 @@ struct DayfoldHome: View {
     @State private var searchSelection: HomeAction?
     @State private var loadedQuery: CalendarQuery?
     @State private var loadedSelection: Set<String>?
+    @State private var readIDs: Set<String>?
     @State private var errorMessage: String?
     @State private var calendarRevision = 0
     @State private var routeTask: Task<Void, Never>?
@@ -292,6 +435,11 @@ struct DayfoldHome: View {
     @State private var backgroundDay: Date?
     @State private var refreshState = HomeRefreshState()
 
+    private var localEvents: [DayEvent] { refreshState.localEvents }
+    private var journalEntries: [JournalEntry] { refreshState.journalEntries }
+    private var routineState: RoutineState { refreshState.routineState }
+    private var lessonPasses: [LessonPass] { refreshState.lessonPasses }
+
     init(editing event: DayEvent? = nil) {
         if let event {
             _selectedDay = State(initialValue: event.start)
@@ -299,9 +447,15 @@ struct DayfoldHome: View {
         }
     }
 
+    private var usesTwoPanes: Bool { widthClass == .regular && !typeSize.isAccessibilitySize }
+
     private var query: CalendarQuery {
         let start = Calendar.current.dateInterval(of: .month, for: selectedDay)?.start ?? selectedDay
         return CalendarQuery(startOfMonth: start, revision: calendarRevision)
+    }
+
+    private var showsCalendarResult: Bool {
+        query.canShow(loadedQuery, readFor: readIDs, selectedIDs: DeviceCalendars.selectedIDs)
     }
 
     var body: some View {
@@ -317,6 +471,9 @@ struct DayfoldHome: View {
                         .accessibilityHidden(sheet != nil)
                 }
             }
+            .opacity(refreshState.isLocked ? 0 : 1)
+            .accessibilityHidden(refreshState.isLocked)
+            .allowsHitTesting(!refreshState.isLocked)
             .background(calendarRole == .all ? Color.clear : Color.dayfoldPaper)
             // Share the status column on Duo. The buttons and their hit areas move together.
             .ignoresSafeArea(.container, edges: systemBarWidth > 0 ? .trailing : [])
@@ -328,37 +485,13 @@ struct DayfoldHome: View {
                 Button("변경 버리고 이동", role: .destructive) { perform(action) }
             }
         }
-        .sheet(item: $sheet, onDismiss: finishSearch) { destination in
-            switch destination {
-            case .settings:
-                DayfoldSettings(onImport: importFile, onCalendarChange: refreshDeviceCalendars)
-            case .search:
-                EventSearch(events: localEvents + deviceEvents, entries: journalEntries, onSelect: { event in
-                    searchSelection = .editor(.edit(event), selectStartDay: true)
-                    sheet = nil
-                }, onJournal: selectJournalFromSheet)
-            case let .library(library):
-                libraryDetail(library)
-            case .libraryIndex:
-                RecordLibraryIndex { catalogSelection = $0 }
-                    .accessibilityHidden(catalogSelection != nil)
-                    .sheet(item: $catalogSelection) { library in libraryDetail(library) }
-            case .workoutSync:
-                WorkoutCalendarSync(day: selectedDay, events: localEvents) { updated, original in
-                    do { try commit(updated, replacing: original) }
-                    catch { reloadEvents(); throw error }
-                }
-            case .agendaFilter:
-                AgendaCategoryFilter(hiddenCategories: $hiddenCategories)
-            case let .lesson(id):
-                lessonLibrary(id)
-            case .routineManager:
-                RoutineManager(state: routineState, onAdd: startRoutine, onEdit: editRoutine)
-            case let .readingCheck(routine, day):
-                RoutineReadingCheck(routine: routine, day: day, onSave: { page, note in
-                    try completeRoutine(routine, day: day, page: page, note: note)
-                }, onClose: { sheet = nil })
-            }
+        .sheet(item: $sheet, onDismiss: {
+            sheetInFront = false
+            finishSearch()
+        }) { destination in
+            sheetContent(destination)
+                .onAppear { sheetInFront = true }
+                .modifier(NoticeAlert(message: sheet != nil && catalogSelection == nil ? noticeMessage : nil, onClose: dismissAlert))
         }
         .task(id: refreshState.hasActivated ? query : nil) {
             guard refreshState.hasActivated else { return }
@@ -367,6 +500,7 @@ struct DayfoldHome: View {
                   !DeviceCalendars.selectedIDs.isEmpty else {
                 deviceEvents = []
                 loadedSelection = nil
+                readIDs = DeviceCalendars.selectedIDs
                 loadedQuery = requested
                 return
             }
@@ -377,6 +511,7 @@ struct DayfoldHome: View {
             if !Task.isCancelled {
                 deviceEvents = loaded.events
                 loadedSelection = loaded.isComplete ? loaded.selected : nil
+                readIDs = loaded.selected
                 loadedQuery = requested
             }
         }
@@ -400,6 +535,7 @@ struct DayfoldHome: View {
             if phase == .active { activateHome() }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataWillBecomeUnavailableNotification)) { _ in
+            refreshState.isLocked = true
             refreshState.localChanged = true
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
@@ -437,16 +573,94 @@ struct DayfoldHome: View {
             receiveNotificationNavigation()
         }
         .onOpenURL(perform: open)
-        .alert("Dayfold", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
-            Button("확인") { errorMessage = nil }
-        } message: {
-            Text(errorMessage ?? "")
+        .modifier(NoticeAlert(message: sheet == nil && !sheetInFront ? noticeMessage : nil, onClose: dismissAlert))
+    }
+
+    @ViewBuilder private func sheetContent(_ destination: HomeSheet) -> some View {
+        switch destination {
+        case .settings:
+            DayfoldSettings(onImport: importFile, onCalendarChange: refreshDeviceCalendars)
+        case .search:
+            EventSearch(events: localEvents + deviceEvents, entries: journalEntries, onSelect: { event in
+                searchSelection = .editor(.edit(event), selectStartDay: true)
+                sheet = nil
+            }, onJournal: selectJournalFromSheet)
+        case let .library(library):
+            libraryDetail(library)
+        case .libraryIndex:
+            RecordLibraryIndex { catalogSelection = $0 }
+                .accessibilityHidden(catalogSelection != nil)
+                .sheet(item: $catalogSelection) { library in
+                    libraryDetail(library)
+                        .modifier(NoticeAlert(message: sheet != nil && catalogSelection != nil ? noticeMessage : nil, onClose: dismissAlert))
+                }
+        case .workoutSync:
+            WorkoutCalendarSync(day: selectedDay, events: localEvents) { updated, original in
+                do { try commit(updated, replacing: original) }
+                catch { reloadEvents(); throw error }
+            }
+        case .agendaFilter:
+            AgendaCategoryFilter(hiddenCategories: $hiddenCategories)
+        case let .lesson(id):
+            lessonLibrary(id)
+        case .routineManager:
+            RoutineManager(state: routineState, onAdd: startRoutine, onEdit: editRoutine)
+        case let .readingCheck(routine, day):
+            RoutineReadingCheck(routine: routine, day: day, onSave: { page, note in
+                try completeRoutine(routine, day: day, page: page, note: note)
+            }, onClose: { sheet = nil })
         }
+    }
+
+    private var noticeMessage: String? {
+        if let errorMessage { return errorMessage }
+        guard refreshState.showsReadAlert, let notice = refreshState.readNotice() else { return nil }
+        return ([notice.title] + notice.details).joined(separator: "\n")
+    }
+
+    private func dismissAlert() {
+        errorMessage = nil
+        refreshState.dismissReadAlert()
+    }
+
+    private func readNotice(in period: DateInterval, hiding hidden: Set<EventCategory>,
+                            showsJournal: Bool) -> HomeRefreshState.ReadNotice? {
+        var shown: Set<HomeRefreshState.LocalSource> = showsJournal ? [.journal] : []
+        if refreshState.hasEvents(in: period, hiding: hidden) { shown.insert(.events) }
+        return refreshState.readNotice(showing: shown)
+    }
+
+    private func retry(_ source: HomeRefreshState.LocalSource) {
+        guard UIApplication.shared.isProtectedDataAvailable else { return }
+        switch source {
+        case .events: reloadEvents()
+        case .journal: reloadJournal()
+        }
+    }
+
+    // A role calendar adds up what it shows. Drawn from an earlier read, even its zeros are old.
+    private var roleReadNotice: HomeRefreshState.ReadNotice? {
+        var shown: Set<HomeRefreshState.LocalSource> = []
+        switch calendarRole {
+        case .workout:
+            if refreshState.knowsWorkouts {
+                shown.insert(.events)
+                if lessonPasses.contains(where: \.isWorkoutPass) { shown.insert(.journal) }
+            }
+        case .activity, .reading, .expense:
+            if refreshState.hasJournalRows { shown.insert(.journal) }
+        case .all:
+            break
+        }
+        return refreshState.readNotice(showing: shown)
     }
 
     private func homeContent(usesSideActions: Bool, windowMidX: CGFloat) -> some View {
         GeometryReader { geometry in
-            let wide = widthClass == .regular && !typeSize.isAccessibilitySize
+            let agendaState = refreshState.agendaState(queryLoaded: showsCalendarResult,
+                                                       loadedSelection: loadedSelection,
+                                                       selectedIDs: DeviceCalendars.selectedIDs)
+            let wide = usesTwoPanes
             let hideAgenda = !wide && editor != nil
             let split = wide && (calendarRole == .all || editor != nil)
             let width = geometry.size.width.isFinite ? max(0, geometry.size.width) : 0
@@ -455,7 +669,7 @@ struct DayfoldHome: View {
                 VStack(spacing: 0) {
                     roleHeader(showsActions: !usesSideActions)
                     if calendarRole == .all {
-                        agenda(showsInlineActions: !usesSideActions, split: wide)
+                        agenda(showsInlineActions: !usesSideActions, split: wide, state: agendaState)
                     } else {
                         roleCalendar(isWide: wide && editor == nil)
                     }
@@ -477,7 +691,7 @@ struct DayfoldHome: View {
                         .accessibilityHidden(sheet != nil)
                 } else if wide && calendarRole == .all {
                     AgendaDayOverview(events: localEvents + deviceEvents, selectedDay: selectedDay,
-                                      planningAvailable: loadedQuery == query, onPlanBlock: planBlock,
+                                      agendaState: agendaState, onPlanBlock: planBlock,
                                       journalEntries: journalEntries, onOpenJournal: { openJournal($0) },
                                       routineState: routineState,
                                       onAddRoutine: startRoutine, onManageRoutines: { sheet = .routineManager },
@@ -620,13 +834,26 @@ struct DayfoldHome: View {
 
     private func roleCalendar(isWide: Bool) -> some View {
         ScrollView {
+            if let notice = roleReadNotice {
+                AgendaCard(notice, onRetry: retry).padding(.horizontal, 16).padding(.top, 6)
+            }
             Group {
                 switch calendarRole {
+                case .workout where !refreshState.knowsWorkouts:
+                    // Lessons are in the other file. Next to them this calendar would count the unread workouts as none.
+                    if lessonPasses.contains(where: \.isWorkoutPass) {
+                        Button { openLesson(nil) } label: { Label("레슨 이용권", systemImage: "ticket").frame(minHeight: 44) }
+                            .font(.subheadline.weight(.medium))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityIdentifier("workoutCalendarLessons")
+                    }
                 case .workout:
                     WorkoutCalendarView(events: localEvents, passes: lessonPasses, day: roleDay,
                                         onAdd: addWorkout, onOpen: { navigate(.editor(.edit($0))) },
                                         onImport: { sheet = .workoutSync }, onLessons: { openLesson(nil) },
                                         onOpenLesson: { sheet = .lesson($0) }, isWide: isWide)
+                case _ where !refreshState.journalLoaded && !refreshState.hasJournalRows:
+                    EmptyView()
                 case .reading:
                     ReadingCalendarView(entries: journalEntries, routines: routineState, day: roleDay,
                                         onAdd: { addJournal(.reading, on: $0) }, onOpen: { openJournal($0) }, onChange: reloadJournal,
@@ -761,14 +988,24 @@ struct DayfoldHome: View {
     }
 
     private func completeRoutine(_ routine: DayRoutine, day: Date, page: Int?, note: String) throws {
-        routineState = try JournalStore.completeRoutine(routine, on: day, page: page, note: note)
-        RoutineNotifications.shared.refresh()
+        updateRoutines(try JournalStore.completeRoutine(routine, on: day, page: page, note: note))
         if routine.isReading { reloadJournal() }
     }
 
     private func updateRoutines(_ state: RoutineState) {
-        routineState = state
+        refreshState.routineState = state
         RoutineNotifications.shared.refresh()
+        endJournalFailure()
+    }
+
+    private func updateEntries(_ entries: [JournalEntry]) {
+        refreshState.journalEntries = entries
+        endJournalFailure()
+    }
+
+    // A save reads the whole file first, so its success ends an earlier failure. The rest of the file is still to be shown.
+    private func endJournalFailure() {
+        if refreshState.failedSources.contains(.journal) { reloadJournal() }
     }
 
     private func openLesson(_ pass: LessonPass?) {
@@ -814,7 +1051,7 @@ struct DayfoldHome: View {
         sheet = nil
     }
 
-    private func agenda(showsInlineActions: Bool, split: Bool) -> some View {
+    private func agenda(showsInlineActions: Bool, split: Bool, state: HomeRefreshState.AgendaState) -> some View {
         let agendaDay = Binding(get: { selectedDay }, set: { date in
             guard !Calendar.current.isDate(date, inSameDayAs: selectedDay) else { return }
             navigate(.selectDay(date))
@@ -823,7 +1060,11 @@ struct DayfoldHome: View {
                           hiddenCategories: $hiddenCategories, onOpenDay: { navigate(.showDay($0)) },
                           onFilter: { sheet = .agendaFilter },
                           onPlanDay: planDay, onRecord: startQuickRecord, onOpen: { navigate(.editor(.edit($0))) },
-                          onPlanBlock: planBlock, planningAvailable: loadedQuery == query,
+                          onPlanBlock: planBlock, agendaState: state,
+                          missesCalendars: refreshState.missesCalendars(queryLoaded: showsCalendarResult,
+                                                                        loadedSelection: loadedSelection,
+                                                                        selectedIDs: DeviceCalendars.selectedIDs),
+                          readNotice: { readNotice(in: $0, hiding: hiddenCategories, showsJournal: $1) }, onRetry: retry,
                           onCheckIn: recordCheckIn, showsInlineActions: showsInlineActions,
                           showsDayOverview: !split, selectedEventID: split ? selectedEventID : nil,
                           onSearch: { sheet = .search }, onSettings: { sheet = .settings },
@@ -842,8 +1083,7 @@ struct DayfoldHome: View {
         switch destination {
         case let .routine(routine, existing):
             RoutineEditor(routine: routine, isNew: !existing, activityContext: calendarRole == .activity, onSave: { updated in
-                routineState = try JournalStore.saveRoutine(updated, replacing: existing ? routine : nil)
-                RoutineNotifications.shared.refresh()
+                updateRoutines(try JournalStore.saveRoutine(updated, replacing: existing ? routine : nil))
                 if !existing {
                     let calendar = agendaCalendar
                     if let first = (0..<7).compactMap({ calendar.date(byAdding: .day, value: $0, to: selectedDay) })
@@ -853,8 +1093,7 @@ struct DayfoldHome: View {
                     if calendarRole == .all { agendaMode = .day }
                 }
             }, onArchive: { original in
-                routineState = try JournalStore.archiveRoutine(original, on: Date())
-                RoutineNotifications.shared.refresh()
+                updateRoutines(try JournalStore.archiveRoutine(original, on: Date()))
             }, onClose: closeEditor, onDirtyChange: { editorDirty = $0 })
         case let .journal(entry, existing, event):
             journalForm(entry, existing: existing, fixesKind: !existing && event == nil, updateDay: event == nil,
@@ -954,9 +1193,9 @@ struct DayfoldHome: View {
     private var expenseInbox: some View {
         ExpenseInbox(entries: journalEntries, events: localEvents + deviceEvents,
                      loadedCalendarWindow: loadedQuery == query && loadedSelection == DeviceCalendars.selectedIDs
-                         ? loadedQuery?.window : nil, localEventsLoaded: localEventsLoaded, onSave: { updated, original in
+                         ? loadedQuery?.window : nil, localEventsLoaded: refreshState.localEventsLoaded, onSave: { updated, original in
             do {
-                journalEntries = try JournalStore.save(updated, replacing: original)
+                updateEntries(try JournalStore.save(updated, replacing: original))
                 if linkedLesson(for: updated.id) != nil { reloadJournal() }
             } catch {
                 reloadJournal()
@@ -976,17 +1215,17 @@ struct DayfoldHome: View {
         let lesson = linkedLesson(for: entry.id)
         return JournalEntryEditor(entry: entry, isNew: !existing, events: localEvents + deviceEvents, entries: journalEntries,
                            onSave: { updated in
-            journalEntries = try JournalStore.save(updated, replacing: existing ? entry : nil)
+            updateEntries(try JournalStore.save(updated, replacing: existing ? entry : nil))
             if lesson != nil { reloadJournal() }
             if updateDay {
                 selectedDay = updated.day
                 if calendarRole == .all { agendaMode = .day }
             }
         }, onDelete: {
-            journalEntries = try JournalStore.delete($0)
+            updateEntries(try JournalStore.delete($0))
             if lesson != nil { reloadJournal() }
         }, onClose: onClose, onDirtyChange: onDirtyChange,
-                           calendarRevision: calendarRevision, localEventsLoaded: localEventsLoaded, fixesKind: fixesKind,
+                           calendarRevision: calendarRevision, localEventsLoaded: refreshState.localEventsLoaded, fixesKind: fixesKind,
                            lessonTitle: lesson?.title)
     }
 
@@ -1121,6 +1360,8 @@ struct DayfoldHome: View {
         if work.readLocal {
             reloadEvents()
             reloadJournal()
+            // The home keeps saying what it could not read. Only a sheet or an editor in front of it hides that.
+            if sheet == nil && (editor == nil || usesTwoPanes) { refreshState.dismissReadAlert() }
             WorkoutNotifications.shared.refresh()
         }
         if work.refreshCalendar {
@@ -1129,7 +1370,7 @@ struct DayfoldHome: View {
             // External events or access may have changed while the app wasn't running.
             WidgetCenter.shared.reloadTimelines(ofKind: "DayfoldAgenda")
         }
-        receiveNotificationNavigation(eventsAlreadyLoaded: work.readLocal && !refreshState.localChanged)
+        receiveNotificationNavigation(eventsAlreadyLoaded: work.readLocal && refreshState.localEventsLoaded)
     }
 
     private func refreshDeviceCalendars() {
@@ -1138,30 +1379,16 @@ struct DayfoldHome: View {
     }
 
     private func reloadEvents() {
-        do {
-            localEvents = try DayStore.load()
-            localEventsLoaded = true
-            if !editorDirty, case let .edit(original) = editor, !original.external,
-               let updated = localEvents.first(where: { $0.id == original.id }), original != updated {
-                editor = .edit(updated)
-                editorRevision += 1
-            }
-        }
-        catch {
-            localEventsLoaded = false
-            refreshState.localChanged = true
-            errorMessage = error.localizedDescription
+        refreshState.reloadEvents { try DayStore.load() }
+        if refreshState.localEventsLoaded, !editorDirty, case let .edit(original) = editor, !original.external,
+           let updated = localEvents.first(where: { $0.id == original.id }), original != updated {
+            editor = .edit(updated)
+            editorRevision += 1
         }
     }
 
     private func reloadJournal() {
-        do {
-            (journalEntries, routineState, lessonPasses) = try JournalStore.snapshot()
-        }
-        catch {
-            refreshState.localChanged = true
-            errorMessage = error.localizedDescription
-        }
+        refreshState.reloadJournal { try JournalStore.snapshot() }
     }
 
     private func receiveNotificationNavigation(eventsAlreadyLoaded: Bool = false) {
@@ -1170,8 +1397,7 @@ struct DayfoldHome: View {
         if case .readingCheck = sheet { return }
         let notifications = WorkoutNotifications.shared
         if UIApplication.shared.isProtectedDataAvailable, let id = notifications.takeOpenedEventID() {
-            if !eventsAlreadyLoaded { reloadEvents() }
-            display(localEvents.first { $0.id == id })
+            openLocalEvent(id, alreadyLoaded: eventsAlreadyLoaded)
         }
         if let message = notifications.takeIssue() { errorMessage = message }
         let routines = RoutineNotifications.shared
@@ -1197,7 +1423,7 @@ struct DayfoldHome: View {
 
     private func commit(_ events: [DayEvent], replacing expected: [DayEvent]) throws {
         try DayStore.save(events, replacing: expected)
-        localEvents = events
+        refreshState.savedEvents(events)
         WidgetCenter.shared.reloadTimelines(ofKind: "DayfoldAgenda")
         WorkoutNotifications.shared.refresh()
     }
@@ -1254,8 +1480,7 @@ struct DayfoldHome: View {
         case "event":
             guard let id = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "id" })?.value else { return }
             if !id.hasPrefix("device:") {
-                do { display(try DayStore.load().first { $0.id == id }) }
-                catch { sheet = nil; errorMessage = error.localizedDescription }
+                openLocalEvent(id)
                 return
             }
             // Re-check selection and calendar access when opening an external widget event.
@@ -1269,6 +1494,20 @@ struct DayfoldHome: View {
                 else { display(events.first { $0.id == id }) }
             }
         default: break
+        }
+    }
+
+    private func openLocalEvent(_ id: String, alreadyLoaded: Bool = false) {
+        if !alreadyLoaded { reloadEvents() }
+        switch refreshState.openedEvent(id) {
+        case let .found(event): display(event)
+        case .gone: display(nil)
+        case .unread:
+            sheet = nil
+            // A draft stays in front, and the alert says what could not be read. Otherwise the home does.
+            guard !editorDirty else { return }
+            perform(.today)
+            refreshState.dismissReadAlert()
         }
     }
 

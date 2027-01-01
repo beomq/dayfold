@@ -90,6 +90,67 @@ enum AgendaSlot: Identifiable {
 
 private typealias AgendaSlotsByDay = [Date: [AgendaSlot]]
 
+/// One thing about the day and what can be done about it: an empty day, or a calendar that could not be read.
+struct AgendaCard: View {
+    struct Action: Identifiable {
+        let title: String
+        let symbol: String
+        var identifier = ""
+        let perform: () -> Void
+        var id: String { title }
+    }
+
+    let symbol: String
+    let title: String
+    var details: [String] = []
+    let actions: [Action]
+
+    var body: some View {
+        VStack(spacing: 11) {
+            Image(systemName: symbol)
+                .font(.system(size: 28, weight: .medium))
+                .foregroundStyle(Color.dayfoldAccent)
+                .frame(width: 57, height: 57)
+                .background(Color.dayfoldAccent.opacity(0.10), in: RoundedRectangle(cornerRadius: 17))
+                .accessibilityHidden(true)
+            Text(title)
+                .font(.headline)
+                .multilineTextAlignment(.center)
+            if !details.isEmpty {
+                VStack(spacing: 4) {
+                    ForEach(details, id: \.self) { Text($0) }
+                }
+                .font(.subheadline)
+                .multilineTextAlignment(.center)
+            }
+            ForEach(actions) { action in
+                Button(action: action.perform) {
+                    Label(action.title, systemImage: action.symbol)
+                        .font(.subheadline.weight(.semibold))
+                        .frame(minHeight: 44)
+                        .padding(.horizontal, 14)
+                }
+                .buttonStyle(.bordered)
+                .tint(.dayfoldAccent)
+                .accessibilityIdentifier(action.identifier)
+            }
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 17))
+    }
+}
+
+extension AgendaCard {
+    init(_ notice: HomeRefreshState.ReadNotice, onRetry: @escaping (HomeRefreshState.LocalSource) -> Void) {
+        self.init(symbol: "exclamationmark.triangle", title: notice.title, details: notice.details,
+                  actions: notice.retries.map { source in
+            Action(title: "\(source.rawValue) 다시 읽기", symbol: "arrow.clockwise",
+                   identifier: source == .events ? "retryLocalEvents" : "retryJournal") { onRetry(source) }
+        })
+    }
+}
+
 struct AgendaView: View {
     let events: [DayEvent]
     @Binding var selectedDay: Date
@@ -101,7 +162,11 @@ struct AgendaView: View {
     let onRecord: () -> Void
     let onOpen: (DayEvent) -> Void
     let onPlanBlock: (Date, Date) -> Void
-    var planningAvailable = true
+    let agendaState: HomeRefreshState.AgendaState
+    let missesCalendars: Bool
+    /// What to say about unread files, given the period on the screen and whether journal rows are in it.
+    let readNotice: (DateInterval, Bool) -> HomeRefreshState.ReadNotice?
+    let onRetry: (HomeRefreshState.LocalSource) -> Void
     let onCheckIn: (DayEvent, WorkoutCheckIn) -> Void
     let showsInlineActions: Bool
     var showsDayOverview = true
@@ -182,6 +247,20 @@ struct AgendaView: View {
                 }
                 .padding(.bottom, -8)
 
+                // Beside the list the overview of the day stays in every mode.
+                let showsOverview = mode == .day || !showsDayOverview
+                let showsJournal = count > inPeriod.count || inPeriod.contains { linked[$0.id] != nil } ||
+                    showsOverview && (!routineState.routines(on: selectedDay, calendar: calendar).isEmpty ||
+                                      JournalEntry.weeklyMoment(in: journalEntries, on: selectedDay, calendar: calendar) != nil)
+                if let notice = readNotice(period, showsJournal) {
+                    AgendaCard(notice, onRetry: onRetry)
+                }
+                if missesCalendars {
+                    AgendaCard(symbol: "calendar.badge.exclamationmark", title: "선택한 캘린더를 모두 읽지 못했어요",
+                               details: ["설정의 아이폰 캘린더 연결에서 접근 권한과 고른 캘린더를 확인해 주세요."],
+                               actions: [.init(title: "설정 열기", symbol: "gearshape", identifier: "openCalendarSettings",
+                                               perform: onSettings)])
+                }
                 switch mode {
                 case .day, .month:
                     dayAgenda(selectedDay, events: matching(visible, interval(.day, selectedDay)),
@@ -193,14 +272,19 @@ struct AgendaView: View {
                     groupedAgenda(days(from: period.start, count: count), visible: inPeriod, calendarSlots: slots,
                                   linked: linked, unique: true)
                 }
+                if showsDayOverview, agendaState == .loading {
+                    Text("일정을 확인하는 중…").font(.footnote).foregroundStyle(.secondary)
+                }
                 if showsDayOverview, mode == .day {
                     AgendaRoutineSection(state: routineState, day: selectedDay, onAdd: onAddRoutine,
                                          onManage: onManageRoutines, onEdit: onEditRoutine,
                                          onCheck: onCheckRoutine, onChange: onRoutineChange,
                                          onDirtyChange: onRoutineDraftChange)
                     AgendaWeeklyMoment(entries: journalEntries, day: selectedDay, onOpen: onOpenJournal)
-                    DayPlanCard(events: events, selectedDay: selectedDay, planningAvailable: planningAvailable,
-                                onPlanBlock: onPlanBlock, routineStarts: selectedSlots.compactMap(\.reservedStart))
+                    if agendaState == .complete {
+                        DayPlanCard(events: events, selectedDay: selectedDay, onPlanBlock: onPlanBlock,
+                                    routineStarts: selectedSlots.compactMap(\.reservedStart))
+                    }
                 }
             }
             .frame(maxWidth: 700)
@@ -320,7 +404,7 @@ struct AgendaView: View {
             parts.append(format(selectedDay, "EEEE"))
             if let holiday = KoreanCalendarDay(selectedDay, calendar: calendar).holidayName { parts.append(holiday) }
         }
-        parts.append("일정 \(count)개")
+        if agendaState == .complete { parts.append("일정 \(count)개") }
         return parts.joined(separator: " · ")
     }
 
@@ -441,7 +525,7 @@ struct AgendaView: View {
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
-        .accessibilityLabel(date.spokenDate(day) + ", 일정 \(count)개")
+        .accessibilityLabel(date.spokenDate(day) + (agendaState == .complete ? ", 일정 \(count)개" : ""))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("agendaDay-" + DayRoutine.dayKey(day, calendar: calendar))
     }
@@ -450,7 +534,7 @@ struct AgendaView: View {
     private func groupedAgenda(_ dates: [Date], visible: [DayEvent], calendarSlots: AgendaSlotsByDay,
                                linked: [String: [JournalEntry]], unique: Bool) -> some View {
         if visible.isEmpty && !dates.contains(where: { calendarSlots[$0] != nil }) {
-            emptyState(day: selectedDay)
+            if agendaState == .complete { emptyState(day: selectedDay) }
         } else {
             LazyVStack(alignment: .leading, spacing: 17) {
                 ForEach(dates, id: \.self) { day in
@@ -491,7 +575,7 @@ struct AgendaView: View {
             return lhs.id < rhs.id
         }
         if slots.isEmpty {
-            emptyState(day: day)
+            if agendaState == .complete { emptyState(day: day) }
         } else {
             LazyVStack(spacing: 1) {
                 ForEach(slots) { slot in
@@ -706,31 +790,12 @@ struct AgendaView: View {
 
     private func emptyState(day: Date) -> some View {
         let filtered = !hiddenCategories.isEmpty
-        return VStack(spacing: 11) {
-            Image(systemName: filtered ? "line.3.horizontal.decrease.circle" : "calendar.badge.plus")
-                .font(.system(size: 28, weight: .medium))
-                .foregroundStyle(Color.dayfoldAccent)
-                .frame(width: 57, height: 57)
-                .background(Color.dayfoldAccent.opacity(0.10), in: RoundedRectangle(cornerRadius: 17))
-                .accessibilityHidden(true)
-            Text(filtered ? "표시할 일정이 없어요" : "예정된 일정이 없어요")
-                .font(.headline)
-                .multilineTextAlignment(.center)
-            Button {
-                if filtered { hiddenCategories.removeAll() }
-                else { onPlanDay(day) }
-            } label: {
-                Label(filtered ? "모든 분류 보기" : "일정 잡기", systemImage: filtered ? "line.3.horizontal.decrease.circle" : "calendar.badge.plus")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(minHeight: 44)
-                    .padding(.horizontal, 14)
-            }
-            .buttonStyle(.bordered)
-            .tint(.dayfoldAccent)
-        }
-        .padding(24)
-        .frame(maxWidth: .infinity)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 17))
+        let symbol = filtered ? "line.3.horizontal.decrease.circle" : "calendar.badge.plus"
+        return AgendaCard(symbol: symbol, title: filtered ? "표시할 일정이 없어요" : "예정된 일정이 없어요",
+                          actions: [.init(title: filtered ? "모든 분류 보기" : "일정 잡기", symbol: symbol) {
+            if filtered { hiddenCategories.removeAll() }
+            else { onPlanDay(day) }
+        }])
     }
 
     private func move(to date: Date) {
@@ -874,7 +939,7 @@ struct QuickAddMenu: View {
 struct AgendaDayOverview: View {
     let events: [DayEvent]
     let selectedDay: Date
-    let planningAvailable: Bool
+    let agendaState: HomeRefreshState.AgendaState
     let onPlanBlock: (Date, Date) -> Void
     var journalEntries: [JournalEntry] = []
     var onOpenJournal: (JournalEntry) -> Void = { _ in }
@@ -909,9 +974,12 @@ struct AgendaDayOverview: View {
                                      onCheck: onCheckRoutine, onChange: onRoutineChange,
                                      onDirtyChange: onRoutineDraftChange)
                 AgendaWeeklyMoment(entries: journalEntries, day: selectedDay, onOpen: onOpenJournal)
-                DayPlanCard(events: events, selectedDay: selectedDay, planningAvailable: planningAvailable,
-                            onPlanBlock: onPlanBlock, routineStarts: slots[day]?.compactMap(\.reservedStart) ?? [],
-                            showsEmptyPastDay: true)
+                if agendaState == .complete {
+                    DayPlanCard(events: events, selectedDay: selectedDay, onPlanBlock: onPlanBlock,
+                                routineStarts: slots[day]?.compactMap(\.reservedStart) ?? [], showsEmptyPastDay: true)
+                } else if agendaState == .loading {
+                    Text("일정을 확인하는 중…").font(.footnote).foregroundStyle(.secondary)
+                }
             }
             .frame(maxWidth: 700, alignment: .leading)
             .frame(maxWidth: .infinity)
@@ -983,7 +1051,6 @@ private struct AgendaWeeklyMoment: View {
 private struct DayPlanCard: View {
     let events: [DayEvent]
     let selectedDay: Date
-    let planningAvailable: Bool
     let onPlanBlock: (Date, Date) -> Void
     let routineStarts: [Date]
     var showsEmptyPastDay = false
@@ -1042,18 +1109,14 @@ private struct DayPlanCard: View {
                     }
                     if selectedDay >= today {
                         if !categories.isEmpty { Divider() }
-                        if planningAvailable {
-                            let availability = DayPlanning.Availability(on: selectedDay, events: events,
-                                                                        routineStarts: routineStarts, calendar: calendar)
-                            let schedule = FreeBlockSchedule(availability: availability, active: scenePhase == .active,
-                                                             clockRevision: clockRevision)
-                            TimelineView(schedule) { context in
-                                planBlockAction(availability.nextBlock(after: max(context.date, Date())))
-                            }
-                            .id(schedule)
-                        } else {
-                            Text("일정을 확인하는 중…").font(.footnote).foregroundStyle(.secondary)
+                        let availability = DayPlanning.Availability(on: selectedDay, events: events,
+                                                                    routineStarts: routineStarts, calendar: calendar)
+                        let schedule = FreeBlockSchedule(availability: availability, active: scenePhase == .active,
+                                                         clockRevision: clockRevision)
+                        TimelineView(schedule) { context in
+                            planBlockAction(availability.nextBlock(after: max(context.date, Date())))
                         }
+                        .id(schedule)
                     }
                 }
                 .padding(14)
