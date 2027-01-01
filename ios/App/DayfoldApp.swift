@@ -608,7 +608,7 @@ struct DayfoldHome: View {
         case let .readingCheck(routine, day):
             RoutineReadingCheck(routine: routine, day: day, onSave: { page, note in
                 try completeRoutine(routine, day: day, page: page, note: note)
-            }, onClose: { sheet = nil })
+            }, onClose: { sheet = nil }, onDirtyChange: updateFeatureDraft)
         }
     }
 

@@ -137,6 +137,7 @@ struct RoutineReadingCheck: View {
     let day: Date
     let onSave: (Int?, String) throws -> Void
     let onClose: () -> Void
+    let onDirtyChange: (Bool) -> Void
     @State private var pageText = ""
     @State private var note = ""
     @State private var finishing = false
@@ -222,6 +223,8 @@ struct RoutineReadingCheck: View {
             } message: { Text(errorMessage ?? "") }
         }
         .interactiveDismissDisabled(dirty)
+        .onChange(of: dirty) { _, value in if value { onDirtyChange(true) } }
+        .onDisappear { onDirtyChange(false) }
     }
 
     private func save() {
