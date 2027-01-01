@@ -21,15 +21,17 @@ private struct AgendaEntry: TimelineEntry {
     /// Everything left today, including the events a widget has no room for.
     let remaining: Int
     let hideLockTitles: Bool
-    let unavailable: Bool
+    /// The saved events or a selected calendar could not be read, so a day without events may not be empty.
+    let unread: Bool
+    var unavailable: Bool { unread && next == nil }
 
-    init(date: Date, events: [DayEvent], hideLockTitles: Bool, unavailable: Bool = false) {
+    init(date: Date, events: [DayEvent], hideLockTitles: Bool, unread: Bool = false) {
         self.date = date
         (self.next, self.today) = AgendaLogic.widgetEvents(events, at: date)
         let tomorrow = Calendar.autoupdatingCurrent.dateInterval(of: .day, for: date)!.end
         self.remaining = events.filter { $0.end > date && $0.start < tomorrow }.count
         self.hideLockTitles = hideLockTitles
-        self.unavailable = unavailable
+        self.unread = unread
     }
 }
 
@@ -62,14 +64,15 @@ private struct AgendaProvider: TimelineProvider {
             let midnight = Calendar.autoupdatingCurrent.dateInterval(of: .day, for: now)!.end
             let until = AgendaLogic.widgetWindowEnd(on: snapshotOnly ? now : midnight)
             let local = try DayStore.load(includingLinkedWorkouts: false).filter { $0.end > now && $0.start < until }
-            let events = local + DeviceCalendars.events(from: now, to: until)
+            let device = DeviceCalendars.snapshot(from: now, to: until)
+            let events = local + device.events
             let hideTitles = DayStore.defaults?.object(forKey: "hideLockTitles") as? Bool ?? true
             let dates = snapshotOnly ? [now] : AgendaLogic.timelineDates(events, from: now).filter { $0 <= midnight }
             return (dates.isEmpty ? [now] : dates).map {
-                AgendaEntry(date: $0, events: events, hideLockTitles: hideTitles)
+                AgendaEntry(date: $0, events: events, hideLockTitles: hideTitles, unread: !device.isComplete)
             }
         } catch {
-            return [AgendaEntry(date: now, events: [], hideLockTitles: true, unavailable: true)]
+            return [AgendaEntry(date: now, events: [], hideLockTitles: true, unread: true)]
         }
     }
 
@@ -249,7 +252,8 @@ private struct AgendaWidgetView: View {
                 }
             } else if let next = entry.next {
                 HStack(spacing: 8) {
-                    Text("오늘 남은 일정이 없어요").font(.caption).foregroundStyle(.secondary)
+                    Text(entry.unread ? "일부 캘린더를 읽지 못했어요" : "오늘 남은 일정이 없어요")
+                        .font(.caption).foregroundStyle(.secondary)
                     Spacer(minLength: 0)
                     addLink
                 }
