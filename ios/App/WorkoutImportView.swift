@@ -8,9 +8,11 @@ struct WorkoutImportView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var phase = Phase.loading
     @State private var attempt = 0
+    @State private var waitsLong = false
 
     private enum Phase {
-        case loading, unavailable, failed
+        case loading, unavailable
+        case failed(WorkoutImportError)
         case loaded([HealthWorkoutSelection])
     }
 
@@ -21,10 +23,14 @@ struct WorkoutImportView: View {
                     switch phase {
                     case .loading:
                         ProgressView("운동 기록 불러오는 중")
+                        if waitsLong {
+                            Text("답을 기다리고 있어요. 기다리지 않고 직접 입력해도 돼요.")
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
                     case .unavailable:
                         Text("이 기기에서는 건강 앱 운동 기록을 읽을 수 없어요.")
-                    case .failed:
-                        Text("운동 기록을 가져오지 못했어요. iPhone의 잠금을 해제한 뒤 다시 시도해 주세요.")
+                    case .failed(let error):
+                        Text(error.message)
                         Button("다시 시도") { attempt += 1 }
                     case .loaded(let choices):
                         if choices.isEmpty {
@@ -69,6 +75,11 @@ struct WorkoutImportView: View {
                 }
             }
             .task(id: attempt) { await loadWorkouts() }
+            .task(id: attempt) {
+                waitsLong = false
+                try? await Task.sleep(for: .seconds(1))
+                if !Task.isCancelled { waitsLong = true }
+            }
         }
     }
 
@@ -79,7 +90,7 @@ struct WorkoutImportView: View {
             return
         }
         guard let interval = Calendar.autoupdatingCurrent.dateInterval(of: .day, for: day) else {
-            phase = .failed
+            phase = .failed(.failed)
             return
         }
         phase = .loading
@@ -88,7 +99,7 @@ struct WorkoutImportView: View {
             try Task.checkCancellation()
             phase = .loaded(choices)
         } catch {
-            if !Task.isCancelled { phase = .failed }
+            if !Task.isCancelled { phase = .failed(WorkoutImportError(error)) }
         }
     }
 }
@@ -110,17 +121,56 @@ extension HealthWorkoutSelection {
         guard HKHealthStore.isHealthDataAvailable() else { throw WorkoutImportError.unavailable }
         let store = HKHealthStore()
         let readTypes = Set<HKObjectType>(distances).union([HKObjectType.workoutType(), energy, heartRate])
-        try await store.requestAuthorization(toShare: [], read: readTypes)
-        try Task.checkCancellation()
-        let predicate = HKQuery.predicateForSamples(withStart: interval.start, end: interval.end, options: .strictStartDate)
-        let query = HKSampleQueryDescriptor(predicates: [.workout(predicate)],
-                                            sortDescriptors: [SortDescriptor(\.startDate, order: .reverse)])
-        let samples = try await query.result(for: store)
-        try Task.checkCancellation()
-        return samples.filter { $0.startDate < interval.end }.compactMap(Self.init)
+        do {
+            let access = try await healthAnswer {
+                return try await store.statusForAuthorizationRequest(toShare: [], read: readTypes)
+            }
+            if access != .unnecessary {
+                // The permission sheet waits for the person, so reading it has no time limit.
+                _ = try await healthAnswer(within: nil) {
+                    try await store.requestAuthorization(toShare: [], read: readTypes)
+                    return true
+                }
+            }
+            return try await healthAnswer {
+                let predicate = HKQuery.predicateForSamples(withStart: interval.start, end: interval.end, options: .strictStartDate)
+                let query = HKSampleQueryDescriptor(predicates: [.workout(predicate)],
+                                                    sortDescriptors: [SortDescriptor(\.startDate, order: .reverse)])
+                let samples = try await query.result(for: store)
+                return samples.filter { $0.startDate < interval.end }.compactMap { HealthWorkoutSelection($0) }
+            }
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            throw WorkoutImportError(error)
+        }
     }
+}
 
-
+/// Health may never answer and may ignore cancellation. This stops waiting without it and drops a late answer.
+/// Without a limit it still stops when the caller is cancelled.
+func healthAnswer<Answer: Sendable>(within limit: Duration? = .seconds(30),
+                                    _ ask: @escaping @Sendable () async throws -> Answer) async throws -> Answer {
+    let (answers, continuation) = AsyncThrowingStream<Answer, Error>.makeStream()
+    let asking = Task {
+        do {
+            continuation.yield(try await ask())
+            continuation.finish()
+        } catch {
+            continuation.finish(throwing: error)
+        }
+    }
+    let timer = Task {
+        guard let limit else { return }
+        try await Task.sleep(for: limit)
+        continuation.finish(throwing: WorkoutImportError.noAnswer)
+    }
+    defer {
+        asking.cancel()
+        timer.cancel()
+    }
+    for try await answer in answers { return answer }
+    throw CancellationError()
 }
 
 extension HealthWorkoutSelection {
@@ -172,7 +222,28 @@ extension HealthWorkoutSelection {
     }
 }
 
-private enum WorkoutImportError: LocalizedError {
-    case unavailable
-    var errorDescription: String? { "이 기기에서는 건강 앱 운동 기록을 읽을 수 없어요." }
+enum WorkoutImportError: LocalizedError {
+    case unavailable, locked, noAnswer, failed
+
+    init(_ error: Error) {
+        if let known = error as? WorkoutImportError {
+            self = known
+        } else if let health = error as? HKError, health.code == .errorDatabaseInaccessible {
+            self = .locked
+        } else {
+            self = .failed
+        }
+    }
+
+    /// Only a confirmed lock asks to unlock the device.
+    var message: String {
+        switch self {
+        case .unavailable: "이 기기에서는 건강 앱 운동 기록을 읽을 수 없어요."
+        case .locked: "이 기기의 잠금을 풀고 다시 시도해 주세요."
+        case .noAnswer: "30초 안에 답을 받지 못해 기다리기를 멈췄어요. 다시 시도해 주세요."
+        case .failed: "운동 기록을 가져오지 못했어요. 다시 시도해 주세요."
+        }
+    }
+
+    var errorDescription: String? { message }
 }

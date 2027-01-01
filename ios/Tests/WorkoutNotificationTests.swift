@@ -5,6 +5,12 @@ import XCTest
 final class WorkoutNotificationTests: XCTestCase {
     private let now = Date(timeIntervalSinceReferenceDate: 700_000_000)
 
+    /// A simulator may keep a choice from an earlier run. Every test starts with titles hidden and puts the choice back.
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        try hideTitles(true)
+    }
+
     private func exercise(_ id: String, endingIn seconds: Double) -> DayEvent {
         let end = now.addingTimeInterval(seconds)
         var event = DayEvent(id: id, title: "공개하지 않을 제목", category: .exercise,
@@ -53,6 +59,64 @@ final class WorkoutNotificationTests: XCTestCase {
 
         let foreign = UNNotificationRequest(identifier: "unrelated", content: request.content, trigger: nil)
         XCTAssertNil(WorkoutReminder(request: foreign))
+    }
+
+    fileprivate func deliveryParts(_ request: UNNotificationRequest) -> DateComponents? {
+        (request.trigger as? UNCalendarNotificationTrigger)?.dateComponents
+    }
+
+    fileprivate func hideTitles(_ hidden: Bool) throws {
+        let defaults = try XCTUnwrap(DayStore.defaults)
+        let key = "hideLockTitles"
+        let old = defaults.object(forKey: key)
+        addTeardownBlock { defaults.set(old, forKey: key) }
+        defaults.set(hidden, forKey: key)
+    }
+
+    func testQuestionNamesTheEndAndHidesTheTitleUntilThePersonShowsIt() throws {
+        let event = exercise("운동", endingIn: 7_200), next = exercise("다음 운동", endingIn: 93_600)
+        let parts = Calendar(identifier: .gregorian).dateComponents([.month, .day, .hour, .minute], from: event.end)
+        let time = String(format: "%d월 %d일 %02d:%02d", parts.month!, parts.day!, parts.hour!, parts.minute!)
+
+        try hideTitles(true)
+        let hidden = try XCTUnwrap(WorkoutReminder(event)).request
+        XCTAssertTrue(hidden.content.body.contains(time))
+        XCTAssertFalse(hidden.content.body.contains(event.title))
+        XCTAssertNotEqual(hidden.content.title, "Dayfold")
+        XCTAssertNotEqual(hidden.content.body, WorkoutReminder(next)?.request.content.body)
+
+        try hideTitles(false)
+        let shown = try XCTUnwrap(WorkoutReminder(event)).request
+        XCTAssertTrue(shown.content.body.contains(time))
+        XCTAssertTrue(shown.content.body.contains(event.title))
+        for request in [hidden, shown] {
+            let words = request.content.title + request.content.subtitle + request.content.body
+            XCTAssertFalse(words.contains(event.location))
+            XCTAssertFalse(words.contains(event.notes))
+        }
+        XCTAssertEqual(deliveryParts(hidden), deliveryParts(shown))
+        XCTAssertEqual(WorkoutReminder(request: shown), WorkoutReminder(event))
+    }
+
+    func testHidingTitlesRewritesWaitingRemindersInPlaceAndClearsShownOnes() throws {
+        let waiting = exercise("예약", endingIn: 600), shown = exercise("도착", endingIn: -60)
+        try hideTitles(false)
+        let titled = [waiting, shown].compactMap(WorkoutReminder.init).map(\.request)
+        func changes(pending: UNNotificationRequest) -> WorkoutReminderChanges {
+            WorkoutReminderChanges(events: [waiting, shown], pending: [pending], delivered: [titled[1]], allowed: true, now: now)
+        }
+        XCTAssertTrue(changes(pending: titled[0]).schedule.isEmpty)
+        XCTAssertTrue(changes(pending: titled[0]).removeDelivered.isEmpty)
+
+        try hideTitles(true)
+        let rewritten = changes(pending: titled[0])
+        XCTAssertEqual(rewritten.schedule.map(\.identifier), [titled[0].identifier])
+        XCTAssertTrue(rewritten.removePending.isEmpty)
+        XCTAssertEqual(rewritten.removeDelivered, [titled[1].identifier])
+        let replacement = try XCTUnwrap(rewritten.schedule.first).request
+        XCTAssertFalse(replacement.content.body.contains(waiting.title))
+        XCTAssertEqual(deliveryParts(replacement), deliveryParts(titled[0]))
+        XCTAssertTrue(changes(pending: replacement).schedule.isEmpty)
     }
 
     func testExpandedActionsMapOneToOneToCheckIns() {
@@ -182,6 +246,36 @@ private final class TestReminderQueue: ReminderQueue {
 }
 
 extension WorkoutNotificationTests {
+    @MainActor
+    func testChangingTheTitleChoiceRewritesTheWaitingReminder() async throws {
+        let queue = TestReminderQueue()
+        var workout = exercise("이름", endingIn: 3600)
+        workout.end = Date().addingTimeInterval(3600)
+        workout.start = workout.end.addingTimeInterval(-1_800)
+        let scheduler = WorkoutNotifications(queue: queue, loadEvents: { [workout] }, loadRoutines: { RoutineState() })
+        defer { queue.onAdd = nil }
+        await scheduler.refresh().value
+        let first = try XCTUnwrap(queue.pending.first)
+        XCTAssertFalse(first.content.body.contains(workout.title))
+
+        // Only the setting changes from here on. Nothing else asks for a refresh until the reminder was added again.
+        scheduler.watchTitleChoice()
+        for hidden in [false, true] {
+            let rewritten = expectation(description: "hidden \(hidden)")
+            queue.onAdd = { request in
+                XCTAssertEqual(request.content.body.contains(workout.title), !hidden)
+                rewritten.fulfill()
+            }
+            try hideTitles(hidden)
+            await fulfillment(of: [rewritten], timeout: 5)
+            await scheduler.refresh().value
+            XCTAssertEqual(queue.pending.map(\.identifier), [first.identifier])
+            let waiting = try XCTUnwrap(queue.pending.first)
+            XCTAssertEqual(waiting.content.body.contains(workout.title), !hidden)
+            XCTAssertEqual(deliveryParts(waiting), deliveryParts(first))
+        }
+    }
+
     @MainActor
     func testUnchangedRefreshReadsSystemAndBothFilesOnce() async {
         let queue = TestReminderQueue()

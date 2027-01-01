@@ -1,7 +1,76 @@
+import HealthKit
 import XCTest
 @testable import Dayfold
 
+/// Holds an answer back, as Health can, even after the caller stopped waiting.
+private final class HeldAnswer: @unchecked Sendable {
+    var reply: CheckedContinuation<Int, Never>?
+}
+
 final class WorkoutSyncTests: XCTestCase {
+    func testHealthWaitEndsWithoutAnAnswerAndIgnoresALateOne() async {
+        let held = HeldAnswer()
+        let asked = expectation(description: "asked"), late = expectation(description: "late answer")
+        var outcomes: [Result<Int, WorkoutImportError>] = []
+        // The first try ends by itself. Its answer arrives only after the second try has its own.
+        do {
+            let answer = try await healthAnswer(within: .milliseconds(200)) { () async -> Int in
+                let answer = await withCheckedContinuation { (reply: CheckedContinuation<Int, Never>) in
+                    held.reply = reply
+                    asked.fulfill()
+                }
+                late.fulfill()
+                return answer
+            }
+            outcomes.append(.success(answer))
+        } catch {
+            outcomes.append(.failure(WorkoutImportError(error)))
+        }
+        do {
+            outcomes.append(.success(try await healthAnswer { 2 }))
+        } catch {
+            outcomes.append(.failure(WorkoutImportError(error)))
+        }
+        await fulfillment(of: [asked], timeout: 5)
+        held.reply?.resume(returning: 1)
+        await fulfillment(of: [late], timeout: 5)
+        XCTAssertEqual(outcomes, [.failure(.noAnswer), .success(2)])
+    }
+
+    func testClosingEndsTheHealthWaitEvenIfHealthKeepsWorking() async {
+        let held = HeldAnswer()
+        let asked = expectation(description: "asked")
+        let waiting = Task {
+            // Without a limit, as while the permission sheet is open.
+            try await healthAnswer(within: nil) {
+                await withCheckedContinuation { (reply: CheckedContinuation<Int, Never>) in
+                    held.reply = reply
+                    asked.fulfill()
+                }
+            }
+        }
+        await fulfillment(of: [asked], timeout: 5)
+        waiting.cancel()
+        do {
+            _ = try await waiting.value
+            XCTFail("닫은 뒤에는 결과를 돌려주면 안 된다")
+        } catch {
+            XCTAssertTrue(error is CancellationError)
+        }
+        held.reply?.resume(returning: 1)
+    }
+
+    func testHealthAnswersPassThroughAndOnlyAConfirmedLockAsksToUnlock() async throws {
+        let answer = try await healthAnswer { 7 }
+        XCTAssertEqual(answer, 7)
+        let locked = WorkoutImportError(HKError(.errorDatabaseInaccessible))
+        XCTAssertEqual(locked, .locked)
+        XCTAssertEqual(WorkoutImportError(HKError(.errorInvalidArgument)), .failed)
+        XCTAssertEqual(WorkoutImportError(CocoaError(.featureUnsupported)), .failed)
+        XCTAssertTrue(locked.message.contains("잠금"))
+        for other in [WorkoutImportError.failed, .noAnswer, .unavailable] { XCTAssertFalse(other.message.contains("잠금")) }
+    }
+
     private let start = Date(timeIntervalSince1970: 1_780_000_000)
     private func sample() -> HealthWorkoutSelection {
         HealthWorkoutSelection(id: UUID(), start: start, end: start.addingTimeInterval(1800), minutes: 30,

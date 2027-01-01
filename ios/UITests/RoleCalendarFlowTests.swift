@@ -597,6 +597,50 @@ final class RoleCalendarFlowTests: XCTestCase {
         expect(agenda.buttons[recordID], NSPredicate(format: "exists == false"))
     }
 
+    func testWorkoutWeekNamesItsDatesAndAnEmptyReviewHasNoZeroRows() throws {
+        choose("workout")
+        let workout = app.scrollViews["roleWorkoutCalendar"]
+        let range = workout.staticTexts["workoutWeekRange"]
+        XCTAssertTrue(range.waitForExistence(timeout: 5))
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .autoupdatingCurrent
+        calendar.firstWeekday = 1
+        calendar.minimumDaysInFirstWeek = 1
+        let week = try XCTUnwrap(calendar.dateInterval(of: .weekOfYear, for: Date()))
+        let last = try XCTUnwrap(calendar.date(byAdding: .day, value: -1, to: week.end))
+        let style = Date.FormatStyle.dateTime.locale(Locale(identifier: "ko_KR")).month().day()
+        for date in [week.start, last] {
+            XCTAssertTrue(range.label.contains(date.formatted(style)), "일요일부터 토요일까지 표시해야 합니다. " + range.label)
+        }
+
+        app.buttons["workoutWeeklyReview"].tap()
+        let report = app.descendants(matching: .any).matching(identifier: "workoutReportList").firstMatch
+        XCTAssertTrue(report.waitForExistence(timeout: 5))
+        XCTAssertTrue(report.staticTexts["workoutReportSummary"].exists)
+        for row in ["workoutReportCount", "workoutReportTime", "workoutReportDays", "workoutReportStreak"] {
+            XCTAssertFalse(report.descendants(matching: .any).matching(identifier: row).firstMatch.exists, row)
+        }
+        app.navigationBars["주간 결산"].buttons["닫기"].tap()
+        expect(report, NSPredicate(format: "exists == false"))
+    }
+
+    @MainActor
+    func testWorkoutMonthSummaryClearsTheSelectedDayAtLargestText() {
+        app.terminate()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        XCTAssertTrue(app.scrollViews["agendaPane"].waitForExistence(timeout: 8))
+        choose("workout")
+        let calendar = app.scrollViews["roleWorkoutCalendar"]
+        let summary = calendar.staticTexts["workoutMonthSummary"]
+        let title = calendar.staticTexts["workoutDayTitle"]
+        reveal(summary, in: calendar)
+        reveal(title, in: calendar)
+        XCTAssertTrue(summary.label.contains("전체 운동"))
+        // The day panel starts 14 points above its heading.
+        XCTAssertGreaterThan(title.frame.minY - summary.frame.maxY, 14)
+    }
+
     @MainActor
     func testManualWorkoutUpdatesWeeklySummaryAndOpensDetail() throws {
         choose("workout")

@@ -14,6 +14,52 @@ func workoutTimeText(_ seconds: Double, precise: Bool = false) -> String {
     return parts.isEmpty ? "0분" : parts.joined(separator: " ")
 }
 
+/// Keeps a number and its unit on one line. Hours and minutes may still take a line each.
+func workoutUnbroken(_ value: String) -> String {
+    value.split(separator: " ").map { $0.map(String.init).joined(separator: "\u{2060}") }.joined(separator: " ")
+}
+
+/// Sunday to Saturday. The years appear only when the week crosses them.
+func workoutRangeText(_ interval: DateInterval, calendar: Calendar) -> String {
+    let last = calendar.date(byAdding: .day, value: -1, to: interval.end) ?? interval.start
+    var style = Date.FormatStyle.dateTime.locale(workoutLocale).month().day()
+    if calendar.component(.year, from: interval.start) != calendar.component(.year, from: last) { style = style.year() }
+    style.timeZone = calendar.timeZone
+    return interval.start.formatted(style) + " – " + last.formatted(style)
+}
+
+/// The week in one sentence. Only days answered as rest count as rest, never days without a record.
+func workoutWeekSentence(_ week: WorkoutPeriodSummary, restDays: Int) -> String {
+    let rest = (restDays == 1 ? "하루는" : "\(restDays)일은") + " 쉬었다고 남겼어요."
+    let done: String
+    if week.count == 0 {
+        guard week.attendedLessons > 0 else { return restDays > 0 ? rest : "이 주에는 운동 기록이 없어요." }
+        done = "레슨에 \(week.attendedLessons)번 출석했"
+    } else if week.timedCount == 0 {
+        done = "\(week.count)번 운동했"
+    } else if week.timedCount == week.count {
+        done = "\(week.count)번, 총 \(week.durationText) 운동했"
+    } else {
+        let partly = "\(week.count)번 운동했고, 그중 시간을 남긴 \(week.timedCount)번은 총 \(week.durationText) 했어요."
+        return restDays > 0 ? partly + " " + rest : partly
+    }
+    return done + (restDays > 0 ? "고 " + rest : "어요.")
+}
+
+extension WorkoutInsights {
+    /// Every week with a workout or an attended lesson.
+    var recordedWeeks: [WorkoutPeriodSummary] {
+        Set(dayCounts.keys).union(lessonAttendance.keys).sorted().reduce(into: [WorkoutPeriodSummary]()) { weeks, day in
+            if let last = weeks.last, day < last.interval.end { return }
+            weeks.append(week(containing: day))
+        }
+    }
+
+    func restDays(among days: [Date]) -> Int {
+        days.filter { day in events(on: day).contains { $0.checkIn == .rest } }.count
+    }
+}
+
 extension WorkoutPeriodSummary {
     var durationText: String {
         count > 0 && timedCount == 0 ? "미기록" : workoutTimeText(seconds)
@@ -140,12 +186,35 @@ struct WorkoutCalendarDetail: View {
     }
 }
 
+/// The workout was listed a moment ago and is no longer in the saved events.
+struct WorkoutMissingDetail: View {
+    let onShowDay: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ContentUnavailableView {
+                Label("이 운동을 다시 찾을 수 없어요", systemImage: "figure.run")
+            } description: {
+                Text("그날 목록에서 남아 있는 기록을 확인할 수 있어요.")
+            } actions: {
+                Button(action: onShowDay) { Text("그날 보기").frame(minHeight: 36) }
+                    .buttonStyle(.bordered).tint(.teal)
+                    .accessibilityIdentifier("workoutMissingShowDay")
+            }
+            .navigationTitle("운동 상세").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("닫기") { dismiss() } } }
+        }
+    }
+}
+
 struct WorkoutWeekReport: View {
     let insights: WorkoutInsights
     let calendar: Calendar
     let onOpenSticker: (DayEvent) -> Void
     @State private var weekDay: Date
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(insights: WorkoutInsights, selectedDay: Date, calendar: Calendar,
          onOpenSticker: @escaping (DayEvent) -> Void) {
@@ -164,6 +233,9 @@ struct WorkoutWeekReport: View {
         let end = calendar.date(byAdding: .day, value: -1, to: report.interval.end) ?? start
         let days = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
         let stickers = days.flatMap { insights.events(on: $0) }.filter { $0.checkIn != nil }
+        let streak = insights.streak(through: min(end, .now))
+        let restDays = insights.restDays(among: days)
+        let isEmpty = report.count == 0 && report.attendedLessons == 0 && restDays == 0
         NavigationStack {
             List {
                 Section {
@@ -171,7 +243,7 @@ struct WorkoutWeekReport: View {
                         move(-1)
                         Spacer(minLength: 2)
                         VStack(spacing: 2) {
-                            Text(start, format: .dateTime.locale(workoutLocale).year())
+                            Text(yearText(from: start, to: end))
                                 .font(.caption).foregroundStyle(.secondary)
                             Text(shortDate(start) + " – " + shortDate(end))
                                 .font(.headline).monospacedDigit()
@@ -180,42 +252,24 @@ struct WorkoutWeekReport: View {
                         move(1)
                             .disabled(start >= insights.week(containing: .now).interval.start)
                     }
-                    LabeledContent("운동 횟수", value: "\(report.count)회")
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("운동 횟수").accessibilityValue("\(report.count)회")
-                        .accessibilityIdentifier("workoutReportCount")
-                    LabeledContent("총 운동 시간", value: report.durationText)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("총 운동 시간").accessibilityValue(report.durationText)
-                        .accessibilityIdentifier("workoutReportTime")
-                    if report.timedCount > 0, report.timedCount < report.count {
-                        Text("시간을 기록한 \(report.timedCount)회의 합계예요.")
-                            .font(.footnote).foregroundStyle(.secondary)
+                    Text(workoutWeekSentence(report, restDays: restDays))
+                        .font(.title3.weight(.semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.vertical, 4)
+                        .accessibilityIdentifier("workoutReportSummary")
+                    if report.count > 0 {
+                        row("운동 횟수", "\(report.count)회", id: "workoutReportCount", font: .title2.bold())
+                        row("총 운동 시간", report.durationText, id: "workoutReportTime", font: .title2.bold())
                     }
-                    LabeledContent("운동한 날", value: "\(report.days)일")
-                    if report.attendedLessons > 0 {
-                        LabeledContent("레슨 출석", value: "\(report.attendedLessons)회")
-                    }
-                    LabeledContent("연속 기록", value: "\(insights.streak(through: min(end, .now)))주")
+                    if report.days > 0 { row("운동한 날", "\(report.days)일", id: "workoutReportDays") }
+                    if report.attendedLessons > 0 { row("레슨 출석", "\(report.attendedLessons)회", id: "workoutReportLessons") }
+                    if !isEmpty, streak > 0 { row("연속 기록", "\(streak)주", id: "workoutReportStreak") }
                 }
-                Section("종목별 횟수") {
-                    if report.distribution.isEmpty {
-                        Text("이 주에 완료한 운동이 없어요.").foregroundStyle(.secondary)
-                    } else {
-                        let maximum = report.distribution.map(\.count).max() ?? 1
+                if !report.distribution.isEmpty {
+                    Section("종목별 횟수") {
                         ForEach(report.distribution) { category in
-                            VStack(alignment: .leading, spacing: 8) {
-                                HStack {
-                                    Label(category.name, systemImage: workoutSymbol(category.name))
-                                    Spacer()
-                                    Text("\(category.count)회").monospacedDigit()
-                                }
-                                ProgressView(value: Double(category.count), total: Double(maximum))
-                                    .tint(.teal)
-                            }
-                            .padding(.vertical, 4)
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel(category.name).accessibilityValue("\(category.count)회")
+                            row(category.name, "총 \(report.count)회 중 \(category.count)회", id: "workoutReportKind-" + category.name,
+                                symbol: workoutSymbol(category.name))
                         }
                     }
                 }
@@ -229,6 +283,27 @@ struct WorkoutWeekReport: View {
             .navigationTitle("주간 결산").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("닫기") { dismiss() } } }
         }
+    }
+
+    private func row(_ label: String, _ value: String, id: String, font: Font = .body.weight(.semibold),
+                     symbol: String? = nil) -> some View {
+        let large = typeSize.isAccessibilitySize
+        let layout = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) :
+            AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+        return layout {
+            if let symbol { Label(label, systemImage: symbol) } else { Text(label) }
+            if !large { Spacer(minLength: 8) }
+            Text(workoutUnbroken(value)).font(font).monospacedDigit()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label).accessibilityValue(value)
+        .accessibilityIdentifier(id)
+    }
+
+    private func yearText(from start: Date, to end: Date) -> String {
+        let years = [start, end].map { $0.formatted(.dateTime.locale(workoutLocale).year()) }
+        return years[0] == years[1] ? years[0] : years[0] + " – " + years[1]
     }
 
     private func shortDate(_ date: Date) -> String {
