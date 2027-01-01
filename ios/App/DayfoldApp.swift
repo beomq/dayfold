@@ -474,7 +474,7 @@ struct DayfoldHome: View {
             .opacity(refreshState.isLocked ? 0 : 1)
             .accessibilityHidden(refreshState.isLocked)
             .allowsHitTesting(!refreshState.isLocked)
-            .background(calendarRole == .all ? Color.clear : Color.dayfoldPaper)
+            .background(calendarRole == .all ? Color(uiColor: .systemGroupedBackground) : Color.dayfoldPaper)
             // Share the status column on Duo. The buttons and their hit areas move together.
             .ignoresSafeArea(.container, edges: systemBarWidth > 0 ? .trailing : [])
             .alert("작성 중인 변경을 버릴까요?", isPresented: Binding(
